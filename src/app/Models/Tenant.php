@@ -33,6 +33,21 @@ class Tenant extends Model
         return $this->hasMany(User::class);
     }
 
+    public function categorias(): HasMany
+    {
+        return $this->hasMany(Categoria::class);
+    }
+
+    public function productos(): HasMany
+    {
+        return $this->hasMany(Producto::class);
+    }
+
+    public function ingredientes(): HasMany
+    {
+        return $this->hasMany(Ingrediente::class);
+    }
+
     /**
      * URL absoluta del subdominio del restaurante, conservando esquema y puerto.
      * Ej: en http://localhost:8002, para slug "pizzeria" -> http://pizzeria.localhost:8002/login

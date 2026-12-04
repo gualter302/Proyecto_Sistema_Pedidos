@@ -38,8 +38,31 @@
 
 ## Fase 2. Menú e inventario
 
-- [ ] `categorias`, `productos`, `ingredientes`, `recetas` (todas con `tenant_id`)
-- [ ] CRUD de menú e inventario para el admin
+### Paso 2.1 — Modelos y datos
+
+- [x] Migraciones `categorias`, `productos`, `ingredientes` (con `tenant_id` y único `(tenant_id, nombre)`), `recetas` (pivote con `cantidad`), `movimientos_inventario`
+- [x] Enums `UnidadMedida` (g, ml, u) y `TipoMovimiento` (entrada, reserva, consumo, liberacion, ajuste)
+- [x] Modelos con `BelongsToTenant` y relaciones: Categoria 1-N Producto, Producto N-N Ingrediente (receta), Ingrediente 1-N MovimientoInventario
+- [x] `Producto::porcionesDisponibles()`, `Ingrediente::stockDisponible()`, scopes `activas`, `disponibles`, `bajoStock`
+- [x] `MenuSeeder` idempotente con el menú de `pizzeria` y `cevicheria`
+- [x] Tests `MenuModelosTest` (aislamiento, relaciones, porciones, bajo stock, FK restrict, seeder)
+
+### Paso 2.2 — Categorías (RF-09)
+
+- [ ] CRUD de categorías para el admin (`rol:admin`)
+
+### Paso 2.3 — Productos y recetas (RF-10, RF-12)
+
+- [ ] CRUD de productos con imagen y edición de receta
+
+### Paso 2.4 — Inventario (RF-11, RF-13, RF-14)
+
+- [ ] CRUD de ingredientes, reabastecimiento con `InventarioService` y listado de bajo stock
+
+### Paso 2.5 — Menú del cliente, personal y configuración (RF-15, RF-07, RF-08)
+
+- [ ] Menú público por categorías con porciones disponibles
+- [ ] Gestión del personal y de los datos del restaurante
 
 ## Fase 3. Creación de pedidos
 
