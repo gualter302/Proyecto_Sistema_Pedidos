@@ -1,0 +1,67 @@
+# Tres servicios (contenedores) que trabajan juntos:
+#   app  -> Laravel (PHP) en http://localhost:8002
+#   vite -> compila CSS/JS en caliente en http://localhost:5174
+#   db   -> PostgreSQL, accesible desde tu PC en el puerto 5435
+# Puertos distintos al demo del profesor (8001/5173/5434) para poder tener ambos levantados.
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docker/app/Dockerfile
+    container_name: pedidos-app
+    working_dir: /var/www/html
+    volumes:
+      - ./src:/var/www/html                    # tu código: lo editas en Windows y el contenedor lo ve
+      - vendor:/var/www/html/vendor            # paquetes PHP en un volumen nativo (más rápido en Windows)
+      - node_modules:/var/www/html/node_modules
+    ports:
+      - "8002:8000"
+    environment:
+      PHP_CLI_SERVER_WORKERS: 4
+      DB_CONNECTION: pgsql
+      DB_HOST: db                              # "db" es el nombre del servicio de abajo (red interna de Docker)
+      DB_PORT: 5432
+      DB_DATABASE: pedidos
+      DB_USERNAME: pedidos
+      DB_PASSWORD: secret
+    depends_on:
+      db:
+        condition: service_healthy             # espera a que PostgreSQL esté listo
+    command: php artisan serve --host=0.0.0.0 --port=8000
+
+  vite:
+    image: node:22-alpine
+    container_name: pedidos-vite
+    working_dir: /var/www/html
+    volumes:
+      - ./src:/var/www/html
+      - node_modules:/var/www/html/node_modules
+      - vendor:/var/www/html/vendor
+    ports:
+      - "5174:5174"
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    depends_on:
+      - app
+
+  db:
+    image: postgres:16-alpine
+    container_name: pedidos-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: pedidos
+      POSTGRES_USER: pedidos
+      POSTGRES_PASSWORD: secret
+    ports:
+      - "5435:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data        # los datos sobreviven aunque apagues los contenedores
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U pedidos -d pedidos" ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:
+  node_modules:
+  vendor:

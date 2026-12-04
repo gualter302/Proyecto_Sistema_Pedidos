@@ -1,0 +1,15 @@
+/* Tailwind CSS v4: la configuración vive aquí en CSS (ya no hay tailwind.config.js). */
+@import 'tailwindcss' source(none);
+
+@plugin '@tailwindcss/forms';
+
+/* Archivos donde Tailwind busca las clases que usamos. */
+@source '../../resources/views/**/*.blade.php';
+@source '../../resources/js/**/*.js';
+@source '../../app/**/*.php';
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+
+@theme {
+    --font-sans: 'Figtree', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
+        'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+}

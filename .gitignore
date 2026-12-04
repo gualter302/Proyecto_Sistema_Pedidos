@@ -1,0 +1,18 @@
+# Configuración local de herramientas (no se sube)
+.claude/settings.local.json
+.playwright-mcp/
+.vscode/
+.idea/
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+# Archivos de Laravel que no se versionan (además de src/.gitignore)
+src/.env
+src/vendor/
+src/node_modules/
+src/public/build/
+src/public/hot
+src/storage/logs/*.log
+src/.phpunit.result.cache
