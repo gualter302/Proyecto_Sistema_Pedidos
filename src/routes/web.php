@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\CategoriaController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Models\Tenant;
@@ -21,9 +22,14 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
-    // Desde la Fase 2 las rutas se agrupan por rol, por ejemplo:
-    // Route::middleware('rol:admin')->group(function () { ... menú e inventario ... });
-    // Route::middleware('rol:admin,cocina')->group(function () { ... panel de cocina ... });
+    // ===== Administración del restaurante (solo admin) =====
+    // prefix: todas las URLs empiezan con /admin
+    // name:   todos los nombres de ruta empiezan con "admin." (admin.categorias.index...)
+    Route::middleware('rol:admin')->prefix('admin')->name('admin.')->group(function () {
+        Route::resource('categorias', CategoriaController::class)->except('show');
+    });
+
+    // Más adelante: Route::middleware('rol:admin,cocina')->group(...) para el panel de cocina.
 });
 
 require __DIR__.'/auth.php';

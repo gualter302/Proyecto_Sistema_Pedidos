@@ -49,7 +49,12 @@
 
 ### Paso 2.2 — Categorías (RF-09)
 
-- [ ] CRUD de categorías para el admin (`rol:admin`)
+- [x] Rutas `Route::resource('categorias')` bajo `/admin` con `rol:admin` (nombres `admin.categorias.*`)
+- [x] `Admin\CategoriaController` (index con `withCount`, create, store, edit, update, destroy)
+- [x] `CategoriaRequest`: nombre único **por restaurante** (`Rule::unique` con `tenant_id`), checkbox `activo` normalizado
+- [x] No se elimina una categoría con productos (mensaje claro, además de la FK)
+- [x] Vistas `admin/categorias` (listado, formulario compartido `_form`), componente `<x-flash>`, enlace en el menú solo para admin
+- [x] Tests `Admin/CategoriaCrudTest` (acceso por rol, aislamiento, validación, inyección de `tenant_id`, edición y borrado ajenos → 404)
 
 ### Paso 2.3 — Productos y recetas (RF-10, RF-12)
 
