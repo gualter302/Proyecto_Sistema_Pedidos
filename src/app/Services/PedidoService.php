@@ -95,6 +95,12 @@ class PedidoService
                 'expira_en' => now()->addMinutes(self::MINUTOS_PARA_PAGAR),
             ]);
 
+            // Primera entrada del historial: el pedido nace (estado_anterior = null).
+            $pedido->historial()->create([
+                'user_id' => $cliente->id,
+                'estado_nuevo' => EstadoPedido::PendientePago,
+            ]);
+
             foreach ($lineas as $linea) {
                 $producto = $productos[$linea['producto_id']];
 

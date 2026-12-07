@@ -111,9 +111,20 @@
 
 ## Fase 4. Máquina de estados
 
-- [ ] Enum `EstadoPedido` con transiciones permitidas
-- [ ] Policies por rol para cada transición
-- [ ] Tabla `historial_estados`
+### Paso 4.1 — Máquina de estados en el backend (RF-22 a RF-29)
+
+- [x] `EstadoPedido::siguientes()` / `puedePasarA()`: la tabla de transiciones de la planificación en código
+- [x] Tabla `historial_estados` + modelo `HistorialEstado` (quién, cuándo, desde, hacia, motivo); la creación del pedido es la primera fila
+- [x] `FlujoPedidoService`: `aceptar`, `rechazar` (motivo obligatorio), `marcarListo`, `tomar`, `entregar`; todas pasan por `cambiarEstado()` (lock del pedido + validación + efecto + historial en una transacción)
+- [x] `InventarioService::consumir()` (al aceptar) y `liberar()` (al rechazar): usan lo **reservado por el pedido**, no la receta actual; idempotentes
+- [x] RN-09: un repartidor solo lleva un pedido `EN_CAMINO`; retiro no se reparte; delivery solo se entrega desde `EN_CAMINO`
+- [x] `PedidoPolicy`: una habilidad por transición según rol y estado (admin puede lo de cocina; entregar delivery solo el repartidor asignado)
+- [x] Tests `FlujoPedidoTest` (11 casos)
+
+### Paso 4.2 — Gestión de pedidos del personal
+
+- [ ] Pantalla de pedidos para cocina, repartidor y admin con los botones de cada transición
+- [ ] Historial visible en el detalle del pedido
 
 ## Fase 5. Pago y expiración
 
