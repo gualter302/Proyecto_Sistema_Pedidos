@@ -1,10 +1,12 @@
 @php
-    // Secciones de administración (nombre base de la ruta => texto). Se usan en el menú de
-    // escritorio y en el de celular. Solo el admin las ve.
+    // Secciones de administración (ruta del enlace => texto). Se usan en el menú de escritorio
+    // y en el de celular. Solo el admin las ve. Se marca activa toda la sección: "admin.x.*".
     $enlacesAdmin = Auth::user()->tieneRol(\App\Enums\Rol::Admin) ? [
-        'admin.categorias' => 'Categorías',
-        'admin.productos' => 'Productos',
-        'admin.ingredientes' => 'Inventario',
+        'admin.categorias.index' => 'Categorías',
+        'admin.productos.index' => 'Productos',
+        'admin.ingredientes.index' => 'Inventario',
+        'admin.personal.index' => 'Personal',
+        'admin.restaurante.edit' => 'Restaurante',
     ] : [];
 @endphp
 <nav x-data="{ open: false }" class="bg-white border-b border-gray-100">
@@ -25,9 +27,13 @@
                         {{ __('Dashboard') }}
                     </x-nav-link>
 
+                    <x-nav-link :href="route('menu')" :active="request()->routeIs('menu')">
+                        Menú
+                    </x-nav-link>
+
                     {{-- Enlaces de administración: solo los ve el admin --}}
                     @foreach ($enlacesAdmin as $ruta => $texto)
-                        <x-nav-link :href="route($ruta.'.index')" :active="request()->routeIs($ruta.'.*')">
+                        <x-nav-link :href="route($ruta)" :active="request()->routeIs(Str::beforeLast($ruta, '.').'.*')">
                             {{ $texto }}
                         </x-nav-link>
                     @endforeach
@@ -87,8 +93,12 @@
                 {{ __('Dashboard') }}
             </x-responsive-nav-link>
 
+            <x-responsive-nav-link :href="route('menu')" :active="request()->routeIs('menu')">
+                Menú
+            </x-responsive-nav-link>
+
             @foreach ($enlacesAdmin as $ruta => $texto)
-                <x-responsive-nav-link :href="route($ruta.'.index')" :active="request()->routeIs($ruta.'.*')">
+                <x-responsive-nav-link :href="route($ruta)" :active="request()->routeIs(Str::beforeLast($ruta, '.').'.*')">
                     {{ $texto }}
                 </x-responsive-nav-link>
             @endforeach

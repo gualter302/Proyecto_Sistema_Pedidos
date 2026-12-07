@@ -42,7 +42,9 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        // attemptWhen: además de la clave correcta, el usuario debe estar ACTIVO (paso 2.5).
+        // Un empleado desactivado recibe el mismo mensaje genérico (no revelamos si la cuenta existe).
+        if (! Auth::attemptWhen($this->only('email', 'password'), fn ($user) => $user->activo, $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([

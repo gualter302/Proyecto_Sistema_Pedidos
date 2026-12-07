@@ -20,6 +20,7 @@
                     </p>
 
                     <div class="mt-6 flex flex-col gap-3">
+                        <a href="{{ route('menu') }}" class="inline-flex justify-center px-4 py-2 bg-indigo-600 rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-indigo-500">Ver el menú</a>
                         @auth
                             <a href="{{ route('dashboard') }}" class="inline-flex justify-center px-4 py-2 bg-gray-800 rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-gray-700">Ir a mi panel</a>
                         @else

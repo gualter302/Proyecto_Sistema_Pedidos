@@ -2,9 +2,12 @@
 
 use App\Http\Controllers\Admin\CategoriaController;
 use App\Http\Controllers\Admin\IngredienteController;
+use App\Http\Controllers\Admin\PersonalController;
 use App\Http\Controllers\Admin\ProductoController;
+use App\Http\Controllers\Admin\RestauranteController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ImagenProductoController;
+use App\Http\Controllers\MenuController;
 use App\Http\Controllers\ProfileController;
 use App\Models\Tenant;
 use App\Tenancy\TenantManager;
@@ -20,6 +23,9 @@ Route::get('/', function (TenantManager $tenancy) {
 
 // Imagen de un producto (pública: la verán los clientes en el menú). Respeta el restaurante por el binding.
 Route::get('/productos/{producto}/imagen', ImagenProductoController::class)->name('productos.imagen');
+
+// Menú público del restaurante (RF-15): sin login. En el dominio central da 404.
+Route::get('/menu', MenuController::class)->name('menu');
 
 Route::get('/dashboard', DashboardController::class)->middleware(['auth', 'verified'])->name('dashboard');
 
@@ -37,6 +43,15 @@ Route::middleware('auth')->group(function () {
         Route::resource('ingredientes', IngredienteController::class);   // show = detalle + historial
         Route::post('ingredientes/{ingrediente}/movimientos', [IngredienteController::class, 'movimiento'])
             ->name('ingredientes.movimiento');
+
+        // Personal (RF-07). El parámetro se llama {usuario}; sin show ni destroy (se desactiva).
+        Route::resource('personal', PersonalController::class)
+            ->parameters(['personal' => 'usuario'])->except(['show', 'destroy']);
+        Route::patch('personal/{usuario}/estado', [PersonalController::class, 'estado'])->name('personal.estado');
+
+        // Datos del restaurante actual (RF-08): sin {id}, siempre es el del subdominio.
+        Route::get('restaurante', [RestauranteController::class, 'edit'])->name('restaurante.edit');
+        Route::put('restaurante', [RestauranteController::class, 'update'])->name('restaurante.update');
     });
 
     // Más adelante: Route::middleware('rol:admin,cocina')->group(...) para el panel de cocina.

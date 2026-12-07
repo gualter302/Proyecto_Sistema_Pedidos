@@ -32,4 +32,15 @@ enum Rol: string
     {
         return $this !== self::Cliente;
     }
+
+    /**
+     * Roles que el admin puede dar al crear empleados (RF-07).
+     * El admin no crea otros admins desde aquí, y los clientes se registran solos.
+     *
+     * @return list<self>
+     */
+    public static function personalGestionable(): array
+    {
+        return [self::Cocina, self::Repartidor];
+    }
 }
