@@ -23,6 +23,7 @@ docker compose exec -T app php artisan migrate
 | App | http://localhost:8002 |
 | Vite (dev) | http://localhost:5174 |
 | PostgreSQL | `localhost:5435` (base `pedidos`, usuario `pedidos`, clave `secret`) |
+| Scheduler | sin URL: corre `php artisan schedule:work` (expira cada minuto los pedidos sin pagar) |
 
 ## Datos de prueba
 
@@ -52,6 +53,8 @@ Las pruebas usan SQLite en memoria; no tocan la base de desarrollo.
 docker compose exec -T app php artisan <comando>
 docker compose exec -T db psql -U pedidos -d pedidos
 docker compose logs -f app
+docker compose logs -f scheduler                       # tareas programadas
+docker compose exec -T app php artisan pedidos:expirar # expirar pedidos vencidos a mano
 docker compose down        # apagar
 docker compose down -v     # apagar y borrar la base de datos
 ```

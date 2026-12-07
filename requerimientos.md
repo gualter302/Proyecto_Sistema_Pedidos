@@ -144,8 +144,10 @@
 
 ### Paso 5.2 — Expiración automática (RF-31, RF-34)
 
-- [ ] Comando `pedidos:expirar` programado cada minuto que expira pedidos sin pagar y libera stock
-- [ ] Servicio `scheduler` en Docker
+- [x] Comando `pedidos:expirar`: recorre todos los restaurantes (sin subdominio), fija el tenant de cada pedido y usa `FlujoPedidoService::expirar()`; si el cliente pagó en ese instante, lo omite
+- [x] Programado en `routes/console.php`: `everyMinute()->withoutOverlapping()`
+- [x] Servicio `scheduler` en `docker-compose.yml` (`php artisan schedule:work`)
+- [x] Tests `ExpirarPedidosTest` (varios restaurantes, plazo vigente, pagados, idempotencia, programación)
 
 ## Fase 6. Paneles en vivo (Livewire)
 
