@@ -68,7 +68,13 @@
 
 ### Paso 2.4 — Inventario (RF-11, RF-13, RF-14)
 
-- [ ] CRUD de ingredientes, reabastecimiento con `InventarioService` y listado de bajo stock
+- [x] `App\Services\InventarioService`: único lugar donde cambia el stock; `registrarEntrada()` y `ajustarA()` (conteo físico, diferencia ±) con `DB::transaction` + `lockForUpdate()`; nunca por debajo de lo reservado
+- [x] `Admin\IngredienteController` resource + `POST ingredientes/{ingrediente}/movimientos`; `show` = resumen de stock + historial paginado
+- [x] El stock no se edita en formularios: stock inicial al crear = entrada; la unidad no cambia después de crear (`prohibited`)
+- [x] Filtro "Bajo stock" en el inventario y alerta en el panel del admin (RF-14)
+- [x] No se elimina un ingrediente usado en recetas
+- [x] `MenuSeeder` registra el stock inicial como entrada
+- [x] Tests `InventarioServiceTest` y `Admin/IngredienteCrudTest`
 
 ### Paso 2.5 — Menú del cliente, personal y configuración (RF-15, RF-07, RF-08)
 

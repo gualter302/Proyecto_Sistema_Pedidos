@@ -7,6 +7,7 @@ use App\Models\Categoria;
 use App\Models\Ingrediente;
 use App\Models\Producto;
 use App\Models\Tenant;
+use App\Services\InventarioService;
 use App\Tenancy\TenantManager;
 use Illuminate\Database\Seeder;
 
@@ -22,6 +23,7 @@ class MenuSeeder extends Seeder
     public function run(): void
     {
         $tenancy = app(TenantManager::class);
+        $inventario = app(InventarioService::class);
 
         foreach ($this->menus() as $slug => $menu) {
             $tenant = Tenant::where('slug', $slug)->first();
@@ -33,11 +35,19 @@ class MenuSeeder extends Seeder
 
             // 1. Ingredientes: [nombre => [unidad, stock_actual, stock_minimo]]
             $ingredientes = [];
+            //    El stock inicial entra por InventarioService (como una "entrada"), así el
+            //    historial de movimientos explica de dónde salió. Solo la primera vez.
             foreach ($menu['ingredientes'] as $nombre => [$unidad, $stock, $minimo]) {
-                $ingredientes[$nombre] = Ingrediente::updateOrCreate(
+                $ingrediente = Ingrediente::firstOrCreate(
                     ['nombre' => $nombre],
-                    ['unidad' => $unidad, 'stock_actual' => $stock, 'stock_minimo' => $minimo],
+                    ['unidad' => $unidad, 'stock_minimo' => $minimo],
                 );
+
+                if ($ingrediente->wasRecentlyCreated) {
+                    $inventario->registrarEntrada($ingrediente, $stock, null, 'Stock inicial (datos de prueba)');
+                }
+
+                $ingredientes[$nombre] = $ingrediente;
             }
 
             // 2. Categorías con sus productos y la receta de cada uno.

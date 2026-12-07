@@ -4,6 +4,7 @@
     $enlacesAdmin = Auth::user()->tieneRol(\App\Enums\Rol::Admin) ? [
         'admin.categorias' => 'Categorías',
         'admin.productos' => 'Productos',
+        'admin.ingredientes' => 'Inventario',
     ] : [];
 @endphp
 <nav x-data="{ open: false }" class="bg-white border-b border-gray-100">

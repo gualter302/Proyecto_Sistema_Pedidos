@@ -20,7 +20,7 @@ return new class extends Migration
             $table->foreignId('ingrediente_id')->constrained('ingredientes')->cascadeOnDelete();
             $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete(); // quién lo hizo (null = sistema)
             $table->string('tipo', 20);                 // Enum TipoMovimiento
-            $table->decimal('cantidad', 10, 2);         // siempre positiva; el tipo indica el efecto
+            $table->decimal('cantidad', 10, 2);         // positiva; solo un "ajuste" puede ser negativo (diferencia del conteo)
             $table->string('nota')->nullable();
             $table->timestamps();
 
