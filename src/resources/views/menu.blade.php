@@ -30,6 +30,9 @@
                 </div>
                 <div class="flex gap-2 text-sm">
                     @auth
+                        @if ($esCliente)
+                            <a href="{{ route('carrito.index') }}" class="rounded-md bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-500">Carrito ({{ $enCarrito }})</a>
+                        @endif
                         <a href="{{ route('dashboard') }}" class="rounded-md bg-gray-800 px-4 py-2 font-semibold text-white hover:bg-gray-700">Mi panel</a>
                     @else
                         <a href="{{ route('login') }}" class="rounded-md bg-gray-800 px-4 py-2 font-semibold text-white hover:bg-gray-700">Iniciar sesión</a>
@@ -40,6 +43,7 @@
         </header>
 
         <main class="max-w-5xl mx-auto px-4 py-8 sm:px-6 lg:px-8 space-y-10">
+            <x-flash />
             @forelse ($categorias as $categoria)
                 <section>
                     <h2 class="text-lg font-semibold text-gray-800">{{ $categoria->nombre }}</h2>
@@ -63,16 +67,28 @@
                                         <p class="mt-1 text-sm text-gray-500">{{ $producto->descripcion }}</p>
                                     @endif
 
-                                    {{-- Porciones calculadas con el stock disponible de cada ingrediente (receta). --}}
-                                    <p class="mt-auto pt-3 text-xs">
-                                        @if ($porciones === 0)
-                                            <span class="rounded bg-red-50 px-2 py-0.5 font-medium text-red-700">Agotado</span>
-                                        @elseif ($porciones !== null && $porciones <= \App\Http\Controllers\MenuController::POCAS_PORCIONES)
-                                            <span class="rounded bg-amber-50 px-2 py-0.5 font-medium text-amber-700">¡Quedan {{ $porciones }}!</span>
-                                        @else
-                                            <span class="rounded bg-green-50 px-2 py-0.5 font-medium text-green-700">Disponible</span>
+                                    <div class="mt-auto flex items-center justify-between gap-2 pt-3">
+                                        {{-- Porciones calculadas con el stock disponible de cada ingrediente (receta). --}}
+                                        <p class="text-xs">
+                                            @if ($porciones === 0)
+                                                <span class="rounded bg-red-50 px-2 py-0.5 font-medium text-red-700">Agotado</span>
+                                            @elseif ($porciones !== null && $porciones <= \App\Http\Controllers\MenuController::POCAS_PORCIONES)
+                                                <span class="rounded bg-amber-50 px-2 py-0.5 font-medium text-amber-700">¡Quedan {{ $porciones }}!</span>
+                                            @else
+                                                <span class="rounded bg-green-50 px-2 py-0.5 font-medium text-green-700">Disponible</span>
+                                            @endif
+                                        </p>
+
+                                        {{-- Solo los clientes pueden pedir. El stock se verifica al confirmar el pedido. --}}
+                                        @if ($esCliente && $porciones !== 0)
+                                            <form method="POST" action="{{ route('carrito.agregar', $producto) }}" class="flex items-center gap-1">
+                                                @csrf
+                                                <input type="number" name="cantidad" value="1" min="1" max="{{ \App\Services\CarritoService::MAX_POR_PRODUCTO }}"
+                                                       aria-label="Cantidad de {{ $producto->nombre }}" class="w-16 rounded-md border-gray-300 py-1 text-sm shadow-sm">
+                                                <button type="submit" class="rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500">Agregar</button>
+                                            </form>
                                         @endif
-                                    </p>
+                                    </div>
                                 </div>
                             </article>
                         @endforeach
@@ -82,7 +98,9 @@
                 <p class="rounded-lg bg-white p-6 text-center text-gray-500 shadow-sm">Este restaurante aún no publica su menú.</p>
             @endforelse
 
-            <p class="text-xs text-gray-400">Los pedidos en línea se habilitan en la siguiente fase del proyecto.</p>
+            @guest
+                <p class="text-sm text-gray-500">Para hacer un pedido, <a href="{{ route('login') }}" class="text-indigo-600 hover:text-indigo-800">inicia sesión</a> o crea tu cuenta de cliente.</p>
+            @endguest
         </main>
     </body>
 </html>
