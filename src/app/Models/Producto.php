@@ -45,6 +45,14 @@ class Producto extends Model
             ->withTimestamps();
     }
 
+    /** URL pública de la imagen (o null si no tiene). Uso en vistas: $producto->urlImagen() */
+    public function urlImagen(): ?string
+    {
+        return $this->imagen
+            ? route('productos.imagen', ['producto' => $this, 'v' => $this->updated_at?->timestamp]) // ?v= evita caché vieja al cambiarla
+            : null;
+    }
+
     public function scopeDisponibles(Builder $query): void
     {
         $query->where('disponible', true);

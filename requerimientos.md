@@ -58,7 +58,13 @@
 
 ### Paso 2.3 — Productos y recetas (RF-10, RF-12)
 
-- [ ] CRUD de productos con imagen y edición de receta
+- [x] `Admin\ProductoController` resource (filtro por categoría, porciones disponibles en el listado)
+- [x] `ProductoRequest`: categoría e ingredientes deben ser **del mismo restaurante** (`Rule::exists` + `tenant_id`), ingredientes sin repetir (`distinct`), precio con 2 decimales, imagen jpg/png/webp ≤ 2 MB
+- [x] Primer servicio: `App\Services\ProductoService` (producto + receta en `DB::transaction`, `sync()` de la receta, imagen guardada/limpiada de forma segura)
+- [x] Imágenes en `storage/app/private/productos/{tenant_id}` servidas por `GET /productos/{producto}/imagen` (respeta el restaurante, sin `storage:link`)
+- [x] Editor de receta dinámico con Alpine.js (agregar/quitar filas)
+- [x] Menú de admin definido una vez (`$enlacesAdmin`) y usado en escritorio y celular
+- [x] Tests `Admin/ProductoCrudTest` (receta, validaciones multitenant, reemplazo de receta, subida/reemplazo/borrado de imagen)
 
 ### Paso 2.4 — Inventario (RF-11, RF-13, RF-14)
 
