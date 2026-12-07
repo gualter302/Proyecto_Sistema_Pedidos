@@ -67,6 +67,8 @@ Route::middleware('auth')->group(function () {
 
         Route::post('pedidos', [PedidoController::class, 'store'])->name('pedidos.store');
         Route::get('mis-pedidos', [PedidoController::class, 'index'])->name('pedidos.index');
+        Route::post('pedidos/{pedido}/pagar', [PedidoController::class, 'pagar'])->name('pedidos.pagar');       // Fase 5
+        Route::post('pedidos/{pedido}/cancelar', [PedidoController::class, 'cancelar'])->name('pedidos.cancelar');
     });
 
     // Detalle de un pedido: el cliente (solo los suyos) y el personal. Lo decide PedidoPolicy::view.

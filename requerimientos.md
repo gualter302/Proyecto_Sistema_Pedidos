@@ -132,9 +132,20 @@
 
 ## Fase 5. Pago y expiración
 
-- [ ] Tabla `pagos` + pago simulado
-- [ ] Comando programado que expira pedidos sin pagar (15 min) y libera stock
-- [ ] Cancelación con reembolso
+### Paso 5.1 — Pagos, cancelación y reembolsos (RF-30, RF-32, RF-33, RN-07, RN-08)
+
+- [x] Tabla `pagos` (registro contable: pago / reembolso, método, monto, referencia `SIM-...`), Enums `TipoPago` y `MetodoPago`
+- [x] `PagoService`: `registrarPago()` y `reembolsar()` (100 % del saldo, por el mismo método); `Pedido::saldoPagado()`
+- [x] `FlujoPedidoService::pagar()` (rechaza si venció el plazo, RN-06), `cancelar()` (libera stock + reembolso si estaba pagado) y `expirar()`; `rechazar()` ahora reembolsa
+- [x] `PedidoPolicy::pagar` / `cancelar` (solo el dueño; cancelar solo en pendiente de pago o pagado)
+- [x] Detalle del pedido: formulario de pago simulado (sin datos bancarios), botón cancelar y lista de pagos/reembolsos
+- [x] Seeder y tests de la Fase 4 usan el pago real en lugar de la transición simulada
+- [x] Tests `PagoTest` (9 casos)
+
+### Paso 5.2 — Expiración automática (RF-31, RF-34)
+
+- [ ] Comando `pedidos:expirar` programado cada minuto que expira pedidos sin pagar y libera stock
+- [ ] Servicio `scheduler` en Docker
 
 ## Fase 6. Paneles en vivo (Livewire)
 

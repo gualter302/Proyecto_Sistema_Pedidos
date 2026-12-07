@@ -10,12 +10,37 @@
         <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
             <x-flash />
 
-            @if ($pedido->estado === \App\Enums\EstadoPedido::PendientePago && $pedido->expira_en)
-                <div class="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-                    Pendiente de pago: si no se paga antes de las <strong>{{ $pedido->expira_en->format('H:i') }}</strong>,
-                    el pedido expira y se libera el stock. (El pago se habilita en la Fase 5.)
-                </div>
-            @endif
+            {{-- Pago simulado (Fase 5): solo el cliente dueño y mientras está pendiente (PedidoPolicy::pagar). --}}
+            @can('pagar', $pedido)
+                <form method="POST" action="{{ route('pedidos.pagar', $pedido) }}"
+                      class="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 space-y-3">
+                    @csrf
+                    <p>
+                        Pendiente de pago: tienes hasta las <strong>{{ $pedido->expira_en->format('H:i') }}</strong>.
+                        Después el pedido expira y se libera el stock.
+                    </p>
+                    <div class="flex flex-wrap items-center gap-4">
+                        @foreach ($metodosPago as $metodo)
+                            <label class="inline-flex items-center gap-2">
+                                <input type="radio" name="metodo" value="{{ $metodo->value }}" @checked($loop->first) class="border-gray-300 text-indigo-600">
+                                {{ $metodo->etiqueta() }}
+                            </label>
+                        @endforeach
+                        <x-primary-button>Pagar ${{ $pedido->total }}</x-primary-button>
+                    </div>
+                    <p class="text-xs text-amber-700">Pago de prueba: no se piden datos bancarios y siempre se aprueba.</p>
+                </form>
+            @endcan
+
+            @can('cancelar', $pedido)
+                <form method="POST" action="{{ route('pedidos.cancelar', $pedido) }}"
+                      onsubmit="return confirm({{ Js::from($pedido->estado === \App\Enums\EstadoPedido::Pagado ? '¿Cancelar el pedido? Se te devolverá el 100 % del pago.' : '¿Cancelar el pedido?') }})">
+                    @csrf
+                    <button type="submit" class="text-sm text-red-600 hover:text-red-800">
+                        Cancelar pedido{{ $pedido->estado === \App\Enums\EstadoPedido::Pagado ? ' (con reembolso)' : '' }}
+                    </button>
+                </form>
+            @endcan
 
             <div class="bg-white shadow-sm sm:rounded-lg p-6 text-sm space-y-1">
                 <p><span class="text-gray-500">Fecha:</span> {{ $pedido->created_at->format('d/m/Y H:i') }}</p>
@@ -66,6 +91,24 @@
             @if (auth()->user()->rol->esPersonal())
                 <div class="bg-white shadow-sm sm:rounded-lg p-4">
                     @include('pedidos._acciones')
+                </div>
+            @endif
+
+            {{-- Pagos y reembolsos (Fase 5). --}}
+            @if ($pedido->pagos->isNotEmpty())
+                <div class="bg-white shadow-sm sm:rounded-lg p-6 text-sm">
+                    <h3 class="font-semibold text-gray-800">Pagos</h3>
+                    <ul class="mt-3 divide-y divide-gray-100">
+                        @foreach ($pedido->pagos as $pago)
+                            <li class="flex flex-wrap justify-between gap-2 py-2">
+                                <span>
+                                    <span @class(['font-medium', 'text-green-700' => $pago->tipo === \App\Enums\TipoPago::Pago, 'text-blue-700' => $pago->tipo === \App\Enums\TipoPago::Reembolso])>{{ $pago->tipo->etiqueta() }}</span>
+                                    · {{ $pago->metodo->etiqueta() }} · <span class="font-mono text-xs text-gray-500">{{ $pago->referencia }}</span>
+                                </span>
+                                <span>{{ $pago->tipo === \App\Enums\TipoPago::Reembolso ? '−' : '' }}${{ $pago->monto }} · {{ $pago->created_at->format('d/m/Y H:i') }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
                 </div>
             @endif
 
