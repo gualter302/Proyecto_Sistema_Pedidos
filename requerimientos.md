@@ -123,8 +123,12 @@
 
 ### Paso 4.2 — Gestión de pedidos del personal
 
-- [ ] Pantalla de pedidos para cocina, repartidor y admin con los botones de cada transición
-- [ ] Historial visible en el detalle del pedido
+- [x] Tablero `/gestion/pedidos` (rol admin, cocina, repartidor): una columna por estado; cada rol ve lo suyo (repartidor: delivery listos + sus entregas)
+- [x] `TransicionPedidoController` + parcial `pedidos/_acciones` con `@can` por transición; rechazar pide motivo (Alpine, `x-cloak`)
+- [x] Rol equivocado → 403; rol correcto pero el pedido ya cambió → mensaje claro (dos cocineros al mismo tiempo)
+- [x] Detalle del pedido con **seguimiento** (historial); el personal ve quién hizo cada cambio
+- [x] `PedidosDemoSeeder`: pedidos de prueba en varios estados usando los mismos servicios (pago simulado hasta la Fase 5)
+- [x] Tests `GestionPedidosTest` (8 casos)
 
 ## Fase 5. Pago y expiración
 

@@ -13,3 +13,9 @@
     --font-sans: 'Figtree', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
         'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 }
+
+/* Alpine.js: oculta los elementos con x-cloak hasta que Alpine termina de cargar
+   (evita que el formulario de "rechazar" parpadee visible al abrir la página). */
+[x-cloak] {
+    display: none !important;
+}

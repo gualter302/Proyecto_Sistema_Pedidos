@@ -7,10 +7,12 @@ use App\Http\Controllers\Admin\ProductoController;
 use App\Http\Controllers\Admin\RestauranteController;
 use App\Http\Controllers\CarritoController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\GestionPedidoController;
 use App\Http\Controllers\ImagenProductoController;
 use App\Http\Controllers\MenuController;
 use App\Http\Controllers\PedidoController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\TransicionPedidoController;
 use App\Models\Tenant;
 use App\Tenancy\TenantManager;
 use Illuminate\Support\Facades\Route;
@@ -70,7 +72,19 @@ Route::middleware('auth')->group(function () {
     // Detalle de un pedido: el cliente (solo los suyos) y el personal. Lo decide PedidoPolicy::view.
     Route::get('pedidos/{pedido}', [PedidoController::class, 'show'])->name('pedidos.show');
 
-    // Más adelante: Route::middleware('rol:admin,cocina')->group(...) para el panel de cocina.
+    // ===== Personal: gestión de pedidos (Fase 4) =====
+    // El middleware deja pasar solo al personal; qué botón puede usar cada uno lo decide PedidoPolicy.
+    Route::middleware('rol:admin,cocina,repartidor')->group(function () {
+        Route::get('gestion/pedidos', [GestionPedidoController::class, 'index'])->name('gestion.pedidos');
+
+        Route::controller(TransicionPedidoController::class)->prefix('pedidos/{pedido}')->name('pedidos.')->group(function () {
+            Route::post('aceptar', 'aceptar')->name('aceptar');
+            Route::post('rechazar', 'rechazar')->name('rechazar');
+            Route::post('listo', 'listo')->name('listo');
+            Route::post('tomar', 'tomar')->name('tomar');
+            Route::post('entregar', 'entregar')->name('entregar');
+        });
+    });
 });
 
 require __DIR__.'/auth.php';

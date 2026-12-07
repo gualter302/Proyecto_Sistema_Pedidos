@@ -62,8 +62,37 @@
                 </table>
             </div>
 
+            {{-- Acciones del personal (solo aparecen las que PedidoPolicy permite). --}}
+            @if (auth()->user()->rol->esPersonal())
+                <div class="bg-white shadow-sm sm:rounded-lg p-4">
+                    @include('pedidos._acciones')
+                </div>
+            @endif
+
+            {{-- Historial de estados (RF-28): quién hizo cada cambio y cuándo. --}}
+            <div class="bg-white shadow-sm sm:rounded-lg p-6">
+                <h3 class="text-sm font-semibold text-gray-800">Seguimiento</h3>
+                <ol class="mt-3 space-y-3 border-s border-gray-200 ps-4 text-sm">
+                    @foreach ($pedido->historial as $cambio)
+                        <li>
+                            <span class="rounded px-2 py-0.5 text-xs font-medium {{ $cambio->estado_nuevo->color() }}">{{ $cambio->estado_nuevo->etiqueta() }}</span>
+                            <span class="ms-2 text-gray-500">{{ $cambio->created_at->format('d/m/Y H:i') }}</span>
+                            {{-- El cliente no necesita saber qué empleado fue; el personal sí. --}}
+                            @if (auth()->user()->rol->esPersonal())
+                                <span class="text-gray-500">· {{ $cambio->usuario?->name ?? 'Sistema' }}</span>
+                            @endif
+                            @if ($cambio->motivo)
+                                <p class="mt-1 text-gray-600">Motivo: {{ $cambio->motivo }}</p>
+                            @endif
+                        </li>
+                    @endforeach
+                </ol>
+            </div>
+
             @if (auth()->user()->tieneRol(\App\Enums\Rol::Cliente))
                 <a href="{{ route('pedidos.index') }}" class="inline-block text-sm text-indigo-600 hover:text-indigo-800">← Mis pedidos</a>
+            @else
+                <a href="{{ route('gestion.pedidos') }}" class="inline-block text-sm text-indigo-600 hover:text-indigo-800">← Pedidos en curso</a>
             @endif
         </div>
     </div>

@@ -32,7 +32,7 @@ class PedidoController extends Controller
     {
         Gate::authorize('view', $pedido); // PedidoPolicy::view -> 403 si no es suyo
 
-        return view('pedidos.show', ['pedido' => $pedido->load('detalles')]);
+        return view('pedidos.show', ['pedido' => $pedido->load(['detalles', 'historial.usuario'])]);
     }
 
     public function store(ConfirmarPedidoRequest $request, CarritoService $carrito, PedidoService $pedidos): RedirectResponse
