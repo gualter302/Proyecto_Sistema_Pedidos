@@ -49,6 +49,13 @@
                 </div>
             </div>
 
+            {{-- Lado derecho: campana (solo clientes) + menú del usuario / hamburguesa. --}}
+            <div class="flex items-center">
+            @if (Auth::user()->tieneRol(\App\Enums\Rol::Cliente))
+                {{-- Fase 6 (RF-38): avisos de cambio de estado de sus pedidos. --}}
+                <livewire:campana-notificaciones />
+            @endif
+
             <!-- Settings Dropdown -->
             <div class="hidden sm:flex sm:items-center sm:ms-6">
                 <x-dropdown align="right" width="48">
@@ -91,6 +98,7 @@
                         <path :class="{'hidden': ! open, 'inline-flex': open }" class="hidden" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                     </svg>
                 </button>
+            </div>
             </div>
         </div>
     </div>

@@ -8,6 +8,7 @@ use App\Exceptions\PedidoException;
 use App\Exceptions\TransicionInvalidaException;
 use App\Models\Pedido;
 use App\Models\User;
+use App\Notifications\EstadoPedidoCambiado;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -184,6 +185,13 @@ class FlujoPedidoService
 
         // El objeto que recibimos queda al día (igual que en InventarioService).
         $pedido->setRawAttributes($actualizado->getAttributes(), true);
+
+        // RF-38: avisar al cliente, DESPUÉS de confirmar la transacción (si algo fallaba
+        // arriba no llegamos aquí, así nunca se notifica un cambio que no ocurrió).
+        // No se le avisa de lo que él mismo hizo (pagar, cancelar).
+        if ((int) $usuario?->id !== (int) $actualizado->cliente_id) {
+            $actualizado->cliente?->notify(new EstadoPedidoCambiado($actualizado, $motivo));
+        }
 
         return $pedido;
     }

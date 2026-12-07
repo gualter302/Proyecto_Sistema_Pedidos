@@ -161,9 +161,9 @@
 
 ### Paso 6.2 — Seguimiento en vivo y notificaciones al cliente (RF-37, RF-38, RF-39)
 
-- [ ] Seguimiento del pedido en vivo para el cliente
-- [ ] Notificación al cliente en cada cambio de estado
-- [ ] Tiempo estimado de entrega según la carga de la cocina
+- [x] Seguimiento del pedido en vivo para el cliente
+- [x] Notificación al cliente en cada cambio de estado
+- [x] Tiempo estimado de entrega según la carga de la cocina
 
 ## Fase 7. API REST y reportes
 
