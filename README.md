@@ -75,7 +75,7 @@ docker compose exec -T app php artisan migrate:fresh --seed # empezar de cero (B
 
 ### Usuarios y contraseñas de prueba
 
-Son datos de demostración para probar la app localmente. **Todos usan la contraseña `password`.**
+Son datos de prueba para usar la app localmente. **Todos usan la contraseña `password`.**
 Iniciar sesión en la página `/login` del restaurante al que pertenece cada usuario.
 
 **Pizzería La Esquina**: http://pizzeria.localhost:8002/login (atiende de 11:00 a 23:00)
@@ -148,7 +148,7 @@ de incógnito, para tener dos usuarios con sesión a la vez. Lo que debería ver
 
 Si un restaurante figura **Cerrado** (fuera de su horario), no acepta pedidos nuevos: el horario se cambia en
 **Administración → Restaurante** (la pizzería atiende de 11:00 a 23:00 y la cevichería de 08:00 a 17:00).
-El guion para la presentación está en [docs/DEMOSTRACION.md](docs/DEMOSTRACION.md).
+Una práctica más completa, en forma de tutorial, está en [docs/PRACTICA.md](docs/PRACTICA.md).
 
 ## API REST (Sanctum)
 
@@ -218,4 +218,4 @@ En Windows usar siempre `-T` con `exec`/`run`.
 
 - [docs/PLANIFICACION.md](docs/PLANIFICACION.md): requerimientos, reglas de negocio, flujo del pedido, modelo de datos y fases.
 - [requerimientos.md](requerimientos.md): checklist técnico del avance.
-- [docs/DEMOSTRACION.md](docs/DEMOSTRACION.md): guion para mostrar el sistema en la presentación.
+- [docs/PRACTICA.md](docs/PRACTICA.md): práctica de ejemplo, un tutorial paso a paso para probar todo el sistema.
