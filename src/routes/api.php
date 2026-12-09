@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\FlujoPedidoController;
 use App\Http\Controllers\Api\MenuController;
 use App\Http\Controllers\Api\PedidoController;
+use App\Http\Controllers\Api\ReporteController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -30,4 +31,7 @@ Route::middleware('auth:sanctum')->name('api.')->group(function () {
     Route::post('pedidos/{pedido}/{accion}', FlujoPedidoController::class)
         ->whereIn('accion', array_keys(FlujoPedidoController::ACCIONES))
         ->name('pedidos.accion');
+
+    // Fase 7 (paso 7.2): reportes, solo el administrador.
+    Route::get('reportes', ReporteController::class)->middleware('rol:admin')->name('reportes');
 });
