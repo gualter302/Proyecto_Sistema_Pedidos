@@ -37,16 +37,25 @@ Los controladores son delgados: validan, llaman a un servicio y responden. Así 
 
 ## Instalación
 
-Requisito: Docker Desktop abierto. Puertos libres: `8002`, `5174`, `5435`.
+Requisitos: **Git** y **Docker Desktop abierto** (no hace falta instalar PHP, Composer, Node ni PostgreSQL).
+Puertos libres: `8002`, `5174`, `5435`. Los comandos funcionan en PowerShell, Git Bash o una terminal de Linux/Mac.
 
 ```bash
-docker compose build app
-docker compose run --rm -T app composer install
-cp src/.env.example src/.env          # solo si falta src/.env (poner DB_PASSWORD=secret)
-docker compose run --rm -T app php artisan key:generate
-docker compose up -d
-docker compose exec -T app php artisan migrate --seed   # crea las tablas y los datos de prueba
+git clone https://github.com/gualter302/Proyecto_Sistema_Pedidos.git
+cd Proyecto_Sistema_Pedidos
+
+docker compose build app                                # 1. construye la imagen de PHP (la primera vez tarda unos minutos)
+docker compose run --rm -T app composer install         # 2. dependencias de PHP
+cp src/.env.example src/.env                            # 3. configuración (ya trae la conexión a la base de Docker)
+docker compose run --rm -T app php artisan key:generate # 4. clave de la aplicación
+docker compose up -d                                    # 5. levanta app, base de datos, vite y scheduler
+docker compose exec -T app php artisan migrate --seed   # 6. crea las tablas y los datos de prueba
 ```
+
+Antes de abrir el navegador, esperar a que Vite termine `npm install` (solo la primera vez, 1–2 minutos).
+Está listo cuando `docker compose logs vite` muestra `VITE ... ready`. Luego abrir http://pizzeria.localhost:8002.
+
+Los subdominios `*.localhost` funcionan solos en Chrome, Edge y Firefox; no hay que tocar el archivo `hosts`.
 
 | Servicio | URL |
 |---|---|
@@ -71,6 +80,44 @@ docker compose exec -T app php artisan migrate:fresh --seed # empezar de cero (B
 
 Cada usuario solo puede iniciar sesión en el subdominio de su restaurante.
 En http://localhost:8002 (dominio central) se registran restaurantes nuevos.
+
+## Probar el sistema paso a paso
+
+Recorrido de unos 10 minutos con los datos de prueba. Conviene usar **dos ventanas**: una normal y otra
+de incógnito, para tener dos usuarios con sesión a la vez. Lo que debería verse está en cursiva.
+
+**1. Restaurantes separados (multitenancy)**
+1. Abrir http://pizzeria.localhost:8002/menu y http://cevicheria.localhost:8002/menu: *cada uno muestra su propio menú*.
+2. En http://cevicheria.localhost:8002/login iniciar sesión con `admin@pizzeria.test`: *no entra, ese usuario es de la pizzería*.
+
+**2. Panel del administrador** (`admin@pizzeria.test` en http://pizzeria.localhost:8002)
+1. Panel: *aviso de que el Brownie necesita reabastecerse*.
+2. **Administración → Inventario**: *stock disponible y reservado de cada ingrediente*. Registrar una entrada.
+3. **Administración → Productos**: editar uno y ver su receta.
+4. **Administración → Reportes**: *ventas de la última semana, más vendidos y tiempo promedio por etapa*.
+5. **Pedidos**: *tablero con un pedido en cada columna*.
+
+**3. Un pedido completo**
+1. Ventana de incógnito: `cliente@pizzeria.test`. En **Menú** agregar 2 pizzas, abrir el **Carrito** y confirmar por delivery con una dirección.
+   *El pedido queda pendiente de pago, con 15 minutos de plazo.*
+2. Pulsar **Pagar** (simulado, con tarjeta o transferencia). *Aparece la barra de progreso y el tiempo estimado.*
+3. Ventana normal: cerrar sesión e iniciar como `cocina@pizzeria.test`. En **Pedidos**, pulsar **Aceptar y preparar** en el pedido nuevo.
+   *En la ventana del cliente el estado cambia solo y la campana muestra una notificación.*
+4. Cocina: **Marcar listo**. Cerrar sesión, entrar como `repartidor@pizzeria.test`, **Tomar pedido** y luego **Marcar entregado**.
+5. Cliente: *el pedido figura entregado y el historial muestra cada paso con su hora y quién lo hizo*.
+
+**4. Reglas del negocio**
+- Como cliente, crear otro pedido y **cancelarlo**: *se registra el reembolso y el stock reservado vuelve*.
+- Como cocina, **rechazar** un pedido pagado (pide un motivo): *queda rechazado con reembolso*.
+- Dejar un pedido sin pagar: *a los 15 minutos el scheduler lo expira solo* (o correr `php artisan pedidos:expirar`, ver Comandos útiles).
+- Como cliente, abrir `/gestion/pedidos` o `/admin/productos`: *error 403, no tiene permiso*.
+- En http://localhost:8002 registrar un restaurante nuevo: *redirige a su propio subdominio con su admin*.
+
+**5. API y pruebas automáticas:** ver las secciones siguientes.
+
+Si un restaurante figura **Cerrado** (fuera de su horario), no acepta pedidos nuevos: el horario se cambia en
+**Administración → Restaurante** (la pizzería atiende de 11:00 a 23:00 y la cevichería de 08:00 a 17:00).
+El guion para la presentación está en [docs/DEMOSTRACION.md](docs/DEMOSTRACION.md).
 
 ## API REST (Sanctum)
 
@@ -122,6 +169,19 @@ docker compose down -v     # apagar y borrar la base de datos
 ```
 
 En Windows usar siempre `-T` con `exec`/`run`.
+
+## Problemas frecuentes
+
+| Síntoma | Solución |
+|---|---|
+| `error during connect` o `cannot find the file specified` al usar `docker compose` | Docker Desktop no está abierto: abrirlo y esperar a que diga *Engine running*. |
+| `port is already allocated` | Otro programa usa el puerto 8002, 5174 o 5435: cerrarlo, o cambiar el puerto de la izquierda en `docker-compose.yml`. |
+| Error 500 con `fe_sendauth: no password supplied` | En `src/.env` falta `DB_PASSWORD=secret` (copiar de nuevo `src/.env.example`). |
+| Error `No application encryption key` | Falta el paso 4: `docker compose run --rm -T app php artisan key:generate`. |
+| La página se ve sin estilos o da `Vite manifest not found` | Vite todavía está instalando: esperar a `VITE ... ready` en `docker compose logs vite`. |
+| Error `relation "..." does not exist` | Falta el paso 6: `docker compose exec -T app php artisan migrate --seed`. |
+| No deja hacer pedidos (*Cerrado*) | El restaurante está fuera de su horario: cambiarlo en **Administración → Restaurante**. |
+| Los datos quedaron desordenados después de probar | `docker compose exec -T app php artisan migrate:fresh --seed` (borra todo y recrea los datos de prueba). |
 
 ## Documentación
 
