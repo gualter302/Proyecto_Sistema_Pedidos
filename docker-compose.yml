@@ -1,7 +1,8 @@
-# Tres servicios (contenedores) que trabajan juntos:
-#   app  -> Laravel (PHP) en http://localhost:8002
-#   vite -> compila CSS/JS en caliente en http://localhost:5174
-#   db   -> PostgreSQL, accesible desde tu PC en el puerto 5435
+# Cuatro servicios (contenedores) que trabajan juntos:
+#   app       -> Laravel (PHP) en http://localhost:8002
+#   scheduler -> tareas programadas de Laravel (expirar pedidos sin pagar)
+#   vite      -> compila CSS/JS en caliente en http://localhost:5174
+#   db        -> PostgreSQL, accesible desde tu PC en el puerto 5435
 # Puertos distintos al demo del profesor (8001/5173/5434) para poder tener ambos levantados.
 services:
   app:
@@ -28,6 +29,30 @@ services:
       db:
         condition: service_healthy             # espera a que PostgreSQL esté listo
     command: php artisan serve --host=0.0.0.0 --port=8000
+
+  # Fase 5: ejecuta las tareas programadas de routes/console.php (expirar pedidos cada minuto).
+  # Usa la misma imagen y el mismo código que "app"; solo cambia el comando.
+  scheduler:
+    build:
+      context: .
+      dockerfile: docker/app/Dockerfile
+    container_name: pedidos-scheduler
+    working_dir: /var/www/html
+    volumes:
+      - ./src:/var/www/html
+      - vendor:/var/www/html/vendor
+    environment:
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_DATABASE: pedidos
+      DB_USERNAME: pedidos
+      DB_PASSWORD: secret
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    command: php artisan schedule:work
 
   vite:
     image: node:22-alpine
