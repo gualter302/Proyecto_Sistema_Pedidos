@@ -303,13 +303,13 @@ Cada fase termina con: código funcionando, pruebas pasando, checklist actualiza
 |---|---|---|---|---|
 | 0 | Infraestructura | RNF-08, RNF-12 | Docker + Laravel + PostgreSQL + Breeze + Tailwind v4 funcionando | ✔ Hecho |
 | 1 | Multitenancy y roles | RF-01 a RF-06, RNF-01, RNF-02, RNF-09 | Restaurantes por subdominio, roles, seeder, pruebas de aislamiento | ✔ Hecho |
-| 2 | Menú e inventario | RF-07 a RF-15 | CRUD de menú, ingredientes y recetas para el admin; menú visible al cliente | Pendiente |
-| 3 | Creación de pedidos | RF-16 a RF-21, RN-02 a RN-05, RN-10, RNF-04, RNF-05 | `PedidoService::crear()` con validaciones, transacción y reserva de stock | Pendiente |
-| 4 | Máquina de estados | RF-22 a RF-29, RNF-07 | Enum de estados, policies por rol, historial | Pendiente |
-| 5 | Pagos y expiración | RF-30 a RF-34, RN-06 a RN-08 | Pago simulado, cancelación, reembolso, comando programado | Pendiente |
-| 6 | Paneles en vivo | RF-35 a RF-39, RN-09 | Paneles de cocina y reparto con Livewire, seguimiento del cliente | Pendiente |
-| 7 | API y reportes | RF-40 a RF-44 | API REST con Sanctum y reportes | Pendiente |
-| 8 | Cierre | RNF-09, RNF-11 | Pruebas del flujo completo, README final, presentación | Pendiente |
+| 2 | Menú e inventario | RF-07 a RF-15 | CRUD de menú, ingredientes y recetas para el admin; menú visible al cliente | ✔ Hecho |
+| 3 | Creación de pedidos | RF-16 a RF-21, RN-02 a RN-05, RN-10, RNF-04, RNF-05 | `PedidoService::crear()` con validaciones, transacción y reserva de stock | ✔ Hecho |
+| 4 | Máquina de estados | RF-22 a RF-29, RNF-07 | Enum de estados, policies por rol, historial | ✔ Hecho |
+| 5 | Pagos y expiración | RF-30 a RF-34, RN-06 a RN-08 | Pago simulado, cancelación, reembolso, comando programado | ✔ Hecho |
+| 6 | Paneles en vivo | RF-35 a RF-39, RN-09 | Paneles de cocina y reparto con Livewire, seguimiento del cliente | ✔ Hecho |
+| 7 | API y reportes | RF-40 a RF-44 | API REST con Sanctum y reportes | ✔ Hecho |
+| 8 | Cierre | RNF-09, RNF-11 | Pruebas del flujo completo, README final, presentación | ✔ Hecho |
 
 ### Forma de trabajo
 

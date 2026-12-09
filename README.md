@@ -3,7 +3,37 @@
 Backend multitenant para procesar pedidos de comida: cada restaurante tiene su subdominio
 y su propio flujo de pedidos (pago → cocina → reparto → entrega).
 
-Stack: **Laravel 13 + PHP 8.4 + PostgreSQL 16 + Breeze (Blade) + Tailwind CSS v4**, todo en Docker.
+Stack: **Laravel 13 + PHP 8.4 + PostgreSQL 16 + Breeze (Blade) + Tailwind CSS v4 + Livewire 4 + Sanctum**, todo en Docker.
+
+## Qué hace
+
+| Rol | Puede |
+|---|---|
+| **Visitante** | Registrar su restaurante en el dominio central · ver el menú de un restaurante |
+| **Cliente** | Registrarse en el subdominio · carrito · pedir (delivery o retiro) · pagar (simulado, 15 min de plazo) · cancelar con reembolso · seguir su pedido en vivo con tiempo estimado · recibir notificaciones |
+| **Cocina** | Tablero en vivo · aceptar (descuenta stock) · rechazar con motivo (reembolso) · marcar listo · entregar pedidos de retiro |
+| **Repartidor** | Ver deliveries listos · tomar uno a la vez · marcar entregado |
+| **Administrador** | Todo lo de cocina · categorías, productos con receta e imagen · inventario (entradas, ajustes, historial) · personal · datos del restaurante · reportes |
+
+Reglas importantes:
+- **Multitenancy:** cada restaurante es un subdominio y todos sus datos llevan `tenant_id`; un global scope filtra cada consulta. Un restaurante nunca ve datos de otro, ni cambiando IDs en la URL ni con un token de la API.
+- **Máquina de estados:** `pendiente_pago → pagado → en_preparacion → listo → (en_camino) → entregado`, más `cancelado`, `rechazado` y `expirado`. Cada cambio queda en el historial con usuario y fecha.
+- **Stock:** al pedir se **reserva**, al aceptar se **consume** y al cancelar, rechazar o expirar se **libera**. Las operaciones usan transacciones y bloqueo de filas (`lockForUpdate`), así dos pedidos simultáneos no venden el mismo stock.
+- Los pedidos sin pagar se **expiran solos** cada minuto (servicio `scheduler`).
+
+## Estructura
+
+| Carpeta (`src/`) | Contenido |
+|---|---|
+| `app/Services/` | Lógica de negocio: `PedidoService`, `FlujoPedidoService`, `InventarioService`, `PagoService`, `CarritoService`, `ReporteService`, `TiempoEstimadoService`... |
+| `app/Enums/` | Estados del pedido y sus transiciones, roles, métodos de pago, unidades |
+| `app/Policies/PedidoPolicy.php` | Quién puede hacer cada acción sobre un pedido |
+| `app/Tenancy/`, `app/Http/Middleware/ResolveTenant.php`, `app/Models/Concerns/BelongsToTenant.php` | Multitenancy por subdominio |
+| `app/Livewire/` | Tablero en vivo, seguimiento del pedido y campana de notificaciones |
+| `app/Http/Controllers/Api/`, `routes/api.php` | API REST con Sanctum |
+| `tests/Feature/` | Pruebas automáticas (incluye el flujo completo por HTTP y todas las transiciones inválidas) |
+
+Los controladores son delgados: validan, llaman a un servicio y responden. Así la web, la API y los tests usan la misma lógica.
 
 ## Instalación
 
@@ -15,7 +45,7 @@ docker compose run --rm -T app composer install
 cp src/.env.example src/.env          # solo si falta src/.env (poner DB_PASSWORD=secret)
 docker compose run --rm -T app php artisan key:generate
 docker compose up -d
-docker compose exec -T app php artisan migrate
+docker compose exec -T app php artisan migrate --seed   # crea las tablas y los datos de prueba
 ```
 
 | Servicio | URL |
@@ -27,8 +57,11 @@ docker compose exec -T app php artisan migrate
 
 ## Datos de prueba
 
+El seeder crea dos restaurantes con su menú, inventario, recetas, personal y pedidos de ejemplo en distintos estados.
+
 ```bash
-docker compose exec -T app php artisan db:seed
+docker compose exec -T app php artisan db:seed              # si ya migraste sin --seed
+docker compose exec -T app php artisan migrate:fresh --seed # empezar de cero (BORRA todos los datos)
 ```
 
 | Restaurante | URL | Usuarios (clave `password`) |
@@ -72,6 +105,9 @@ docker compose exec -T app php artisan test
 ```
 
 Las pruebas usan SQLite en memoria; no tocan la base de desarrollo.
+Hay 278 pruebas: aislamiento entre restaurantes, CRUD del admin, pedidos y stock, máquina de estados
+(los 71 pares de transiciones inválidas), pagos y expiración, componentes Livewire, API y reportes,
+y un recorrido completo por HTTP desde el registro del restaurante hasta la entrega (`FlujoCompletoTest`).
 
 ## Comandos útiles
 
@@ -91,3 +127,4 @@ En Windows usar siempre `-T` con `exec`/`run`.
 
 - [docs/PLANIFICACION.md](docs/PLANIFICACION.md): requerimientos, reglas de negocio, flujo del pedido, modelo de datos y fases.
 - [requerimientos.md](requerimientos.md): checklist técnico del avance.
+- [docs/DEMOSTRACION.md](docs/DEMOSTRACION.md): guion para mostrar el sistema en la presentación.

@@ -173,4 +173,4 @@
 ## Fase 8. Pruebas y documentación
 
 - [x] Tests del flujo completo y de transiciones inválidas (paso 8.1: `FlujoCompletoTest` por HTTP, `TransicionesInvalidasTest` con los 71 pares inválidos)
-- [ ] README con instalación y usuarios de prueba
+- [x] README con instalación y usuarios de prueba (paso 8.2: funciones por rol, estructura, API, pruebas y guion `docs/DEMOSTRACION.md`)
