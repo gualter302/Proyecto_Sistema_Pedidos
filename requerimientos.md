@@ -167,7 +167,7 @@
 
 ## Fase 7. API REST y reportes
 
-- [ ] API con Laravel Sanctum
+- [x] API con Laravel Sanctum (paso 7.1: login con token, menú, pedidos y transiciones, `ApiTest`)
 - [ ] Reportes: ventas, productos más vendidos, tiempos promedio
 
 ## Fase 8. Pruebas y documentación
