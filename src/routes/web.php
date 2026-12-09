@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\CategoriaController;
 use App\Http\Controllers\Admin\IngredienteController;
 use App\Http\Controllers\Admin\PersonalController;
 use App\Http\Controllers\Admin\ProductoController;
+use App\Http\Controllers\Admin\ReporteController;
 use App\Http\Controllers\Admin\RestauranteController;
 use App\Http\Controllers\CarritoController;
 use App\Http\Controllers\DashboardController;
@@ -56,6 +57,9 @@ Route::middleware('auth')->group(function () {
         // Datos del restaurante actual (RF-08): sin {id}, siempre es el del subdominio.
         Route::get('restaurante', [RestauranteController::class, 'edit'])->name('restaurante.edit');
         Route::put('restaurante', [RestauranteController::class, 'update'])->name('restaurante.update');
+
+        // Fase 7 (RF-42 a RF-44): ventas, más vendidos y tiempos por etapa.
+        Route::get('reportes', ReporteController::class)->name('reportes.index');
     });
 
     // ===== Cliente: carrito y pedidos (Fase 3) =====

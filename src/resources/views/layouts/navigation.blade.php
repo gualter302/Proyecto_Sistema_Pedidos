@@ -7,6 +7,7 @@
         'admin.ingredientes.index' => 'Inventario',
         'admin.personal.index' => 'Personal',
         'admin.restaurante.edit' => 'Restaurante',
+        'admin.reportes.index' => 'Reportes',
     ] : [];
 
     // Enlaces del cliente (Fase 3): carrito con contador y su historial de pedidos.

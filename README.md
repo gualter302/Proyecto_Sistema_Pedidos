@@ -54,6 +54,7 @@ Las rutas protegidas piden `Authorization: Bearer <token>` y `Accept: applicatio
 | POST | `/api/pedidos` | cliente | `{tipo_entrega, direccion?, notas?, items: [{producto_id, cantidad}]}` |
 | GET | `/api/pedidos/{id}` | token | Detalle con historial y pagos |
 | POST | `/api/pedidos/{id}/{accion}` | según rol | `pagar {metodo}`, `cancelar {motivo?}`, `aceptar`, `rechazar {motivo}`, `listo`, `tomar`, `entregar` |
+| GET | `/api/reportes?desde=&hasta=` | admin | Ventas, más vendidos y tiempos promedio por etapa |
 
 Respuestas de error: 401 sin token, 403 rol o restaurante equivocado, 404 pedido de otro restaurante,
 409 el pedido ya cambió de estado, 422 validación o regla del negocio.
