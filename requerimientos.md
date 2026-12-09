@@ -78,8 +78,13 @@
 
 ### Paso 2.5 — Menú del cliente, personal y configuración (RF-15, RF-07, RF-08)
 
-- [ ] Menú público por categorías con porciones disponibles
-- [ ] Gestión del personal y de los datos del restaurante
+- [x] Menú público `GET /menu` (sin login, solo en subdominio): categorías activas, productos disponibles, imagen, precio y aviso "Agotado" / "¡Quedan N!" según `porcionesDisponibles()`; carga ansiosa para evitar N+1
+- [x] `Tenant::estaAbierto()` ("Abierto ahora" / "Cerrado"), se reutilizará en la fase 3 para validar el horario
+- [x] `Admin\PersonalController`: crear y editar cocina/repartidores del restaurante; correo único global (el login busca en toda la tabla); solo roles `Rol::personalGestionable()`
+- [x] Columna `users.activo`: el personal se **desactiva** en lugar de borrarse; el login lo rechaza (`Auth::attemptWhen`) y `ResolveTenant` cierra su sesión abierta
+- [x] `Admin\RestauranteController`: nombre, teléfono, dirección, horario, costo de envío y monto mínimo del restaurante actual (sin `{id}` en la URL; el slug no se cambia)
+- [x] Enlaces "Menú", "Personal" y "Restaurante" en la navegación
+- [x] Tests `MenuPublicoTest`, `Admin/PersonalCrudTest`, `Admin/RestauranteConfigTest`
 
 ## Fase 3. Creación de pedidos
 

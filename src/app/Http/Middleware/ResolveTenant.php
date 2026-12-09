@@ -6,6 +6,7 @@ use App\Models\Tenant;
 use App\Tenancy\TenantManager;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -37,6 +38,16 @@ class ResolveTenant
         $user = $request->user();
         if ($user && $user->tenant_id !== $tenant->id && $user->tenant) {
             return redirect()->to($user->tenant->url($request, $request->getRequestUri()));
+        }
+
+        // Paso 2.5: si el admin desactivó a este usuario mientras tenía la sesión abierta,
+        // la cerramos en su siguiente request (el login ya rechaza a los inactivos).
+        if ($user && $user->activo === false) {
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('login')->with('status', 'Tu cuenta fue desactivada por el administrador.');
         }
 
         return $next($request);

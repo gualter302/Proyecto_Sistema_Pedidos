@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password', 'tenant_id', 'rol'])]
+#[Fillable(['name', 'email', 'password', 'tenant_id', 'rol', 'activo'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -30,6 +30,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'rol' => Rol::class,   // la BD guarda 'cocina'; en PHP obtenemos Rol::Cocina
+            'activo' => 'boolean',
         ];
     }
 

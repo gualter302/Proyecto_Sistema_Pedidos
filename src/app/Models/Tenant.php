@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonInterface;
 use Database\Factories\TenantFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -46,6 +47,25 @@ class Tenant extends Model
     public function ingredientes(): HasMany
     {
         return $this->hasMany(Ingrediente::class);
+    }
+
+    /**
+     * ¿El restaurante está atendiendo en este momento? (lo usará también la fase 3, RN-01)
+     * Las horas se guardan como "08:00:00"; comparar textos HH:MM:SS funciona porque
+     * tienen el mismo formato. La hora actual usa la zona America/Guayaquil (config/app.php).
+     */
+    public function estaAbierto(?CarbonInterface $momento = null): bool
+    {
+        $hora = ($momento ?? now())->format('H:i:s');
+
+        return $hora >= $this->horaCompleta($this->hora_apertura)
+            && $hora < $this->horaCompleta($this->hora_cierre);
+    }
+
+    /** "08:00" o "08:00:00" -> "08:00:00" (SQLite guarda lo que recibe; PostgreSQL siempre con segundos). */
+    private function horaCompleta(string $hora): string
+    {
+        return strlen($hora) === 5 ? $hora.':00' : substr($hora, 0, 8);
     }
 
     /**
