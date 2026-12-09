@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Rol;
+use App\Models\Ingrediente;
 use App\Models\User;
 use App\Tenancy\TenantManager;
 use Illuminate\Http\RedirectResponse;
@@ -34,6 +35,8 @@ class DashboardController extends Controller
         return view('dashboard', [
             'tenant' => $tenancy->tenant(),
             'usuariosPorRol' => $usuariosPorRol,
+            // Alerta de reabastecimiento (RF-14), solo para el admin.
+            'bajoStock' => $user->tieneRol(Rol::Admin) ? Ingrediente::bajoStock()->orderBy('nombre')->pluck('nombre') : collect(),
         ]);
     }
 }

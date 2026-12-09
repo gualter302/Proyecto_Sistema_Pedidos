@@ -21,6 +21,13 @@
                 </p>
             </div>
 
+            @if ($bajoStock->isNotEmpty())
+                <div role="alert" class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+                    <span><strong>{{ $bajoStock->count() }} {{ $bajoStock->count() === 1 ? 'ingrediente necesita' : 'ingredientes necesitan' }} reabastecerse:</strong> {{ $bajoStock->join(', ') }}.</span>
+                    <a href="{{ route('admin.ingredientes.index', ['bajo_stock' => 1]) }}" class="font-medium underline">Ver inventario</a>
+                </div>
+            @endif
+
             @if ($usuariosPorRol->isNotEmpty())
                 <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
                     @foreach (\App\Enums\Rol::cases() as $rol)

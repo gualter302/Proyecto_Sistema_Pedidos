@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\CategoriaController;
+use App\Http\Controllers\Admin\IngredienteController;
 use App\Http\Controllers\Admin\ProductoController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ImagenProductoController;
@@ -33,6 +34,9 @@ Route::middleware('auth')->group(function () {
     Route::middleware('rol:admin')->prefix('admin')->name('admin.')->group(function () {
         Route::resource('categorias', CategoriaController::class)->except('show');
         Route::resource('productos', ProductoController::class)->except('show');
+        Route::resource('ingredientes', IngredienteController::class);   // show = detalle + historial
+        Route::post('ingredientes/{ingrediente}/movimientos', [IngredienteController::class, 'movimiento'])
+            ->name('ingredientes.movimiento');
     });
 
     // Más adelante: Route::middleware('rol:admin,cocina')->group(...) para el panel de cocina.
