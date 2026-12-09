@@ -8,6 +8,13 @@
         'admin.personal.index' => 'Personal',
         'admin.restaurante.edit' => 'Restaurante',
     ] : [];
+
+    // Enlaces del cliente (Fase 3): carrito con contador y su historial de pedidos.
+    $enlacesCliente = Auth::user()->tieneRol(\App\Enums\Rol::Cliente) ? [
+        'carrito.index' => 'Carrito ('.app(\App\Services\CarritoService::class)->cantidad().')',
+        'pedidos.index' => 'Mis pedidos',
+    ] : [];
+    $enlaces = $enlacesAdmin + $enlacesCliente;
 @endphp
 <nav x-data="{ open: false }" class="bg-white border-b border-gray-100">
     <!-- Primary Navigation Menu -->
@@ -32,7 +39,7 @@
                     </x-nav-link>
 
                     {{-- Enlaces de administración: solo los ve el admin --}}
-                    @foreach ($enlacesAdmin as $ruta => $texto)
+                    @foreach ($enlaces as $ruta => $texto)
                         <x-nav-link :href="route($ruta)" :active="request()->routeIs(Str::beforeLast($ruta, '.').'.*')">
                             {{ $texto }}
                         </x-nav-link>
@@ -97,7 +104,7 @@
                 Menú
             </x-responsive-nav-link>
 
-            @foreach ($enlacesAdmin as $ruta => $texto)
+            @foreach ($enlaces as $ruta => $texto)
                 <x-responsive-nav-link :href="route($ruta)" :active="request()->routeIs(Str::beforeLast($ruta, '.').'.*')">
                     {{ $texto }}
                 </x-responsive-nav-link>

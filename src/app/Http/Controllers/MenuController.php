@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Rol;
 use App\Models\Categoria;
-use App\Models\Producto;
+use App\Services\CarritoService;
 use App\Tenancy\TenantManager;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
@@ -17,7 +19,7 @@ class MenuController extends Controller
     /** Con estas porciones o menos, la vista avisa "¡Quedan N!". */
     public const POCAS_PORCIONES = 5;
 
-    public function __invoke(TenantManager $tenancy): View
+    public function __invoke(Request $request, TenantManager $tenancy, CarritoService $carrito): View
     {
         abort_unless($tenancy->hasTenant(), 404);
 
@@ -30,9 +32,13 @@ class MenuController extends Controller
             ->get()
             ->filter(fn (Categoria $c) => $c->productos->isNotEmpty()); // no mostrar categorías vacías
 
+        $esCliente = (bool) $request->user()?->tieneRol(Rol::Cliente);
+
         return view('menu', [
             'tenant' => $tenancy->tenant(),
             'categorias' => $categorias,
+            'esCliente' => $esCliente,                       // solo el cliente ve "Agregar" (Fase 3)
+            'enCarrito' => $esCliente ? $carrito->cantidad() : 0,
         ]);
     }
 }

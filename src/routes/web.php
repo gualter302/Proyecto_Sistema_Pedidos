@@ -5,9 +5,11 @@ use App\Http\Controllers\Admin\IngredienteController;
 use App\Http\Controllers\Admin\PersonalController;
 use App\Http\Controllers\Admin\ProductoController;
 use App\Http\Controllers\Admin\RestauranteController;
+use App\Http\Controllers\CarritoController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ImagenProductoController;
 use App\Http\Controllers\MenuController;
+use App\Http\Controllers\PedidoController;
 use App\Http\Controllers\ProfileController;
 use App\Models\Tenant;
 use App\Tenancy\TenantManager;
@@ -53,6 +55,20 @@ Route::middleware('auth')->group(function () {
         Route::get('restaurante', [RestauranteController::class, 'edit'])->name('restaurante.edit');
         Route::put('restaurante', [RestauranteController::class, 'update'])->name('restaurante.update');
     });
+
+    // ===== Cliente: carrito y pedidos (Fase 3) =====
+    Route::middleware('rol:cliente')->group(function () {
+        Route::get('carrito', [CarritoController::class, 'index'])->name('carrito.index');
+        Route::post('carrito/{producto}', [CarritoController::class, 'agregar'])->name('carrito.agregar');
+        Route::patch('carrito/{producto}', [CarritoController::class, 'actualizar'])->name('carrito.actualizar');
+        Route::delete('carrito/{producto}', [CarritoController::class, 'quitar'])->name('carrito.quitar');
+
+        Route::post('pedidos', [PedidoController::class, 'store'])->name('pedidos.store');
+        Route::get('mis-pedidos', [PedidoController::class, 'index'])->name('pedidos.index');
+    });
+
+    // Detalle de un pedido: el cliente (solo los suyos) y el personal. Lo decide PedidoPolicy::view.
+    Route::get('pedidos/{pedido}', [PedidoController::class, 'show'])->name('pedidos.show');
 
     // Más adelante: Route::middleware('rol:admin,cocina')->group(...) para el panel de cocina.
 });

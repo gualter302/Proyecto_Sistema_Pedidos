@@ -101,9 +101,13 @@
 
 ### Paso 3.2 — Carrito y pedidos del cliente (RF-16, RF-17, RF-21)
 
-- [ ] Carrito en sesión desde el menú
-- [ ] Confirmar pedido (tipo de entrega, dirección, notas) usando `PedidoService`
-- [ ] "Mis pedidos" y detalle de cada pedido
+- [x] `CarritoService`: carrito en **sesión**, separado por restaurante (`carrito.{tenant_id}`), descarta productos que dejaron de venderse
+- [x] Botón "Agregar" en el menú solo para clientes; rutas del cliente con `rol:cliente`
+- [x] Confirmar pedido (`ConfirmarPedidoRequest`: tipo de entrega, dirección si es delivery, notas) → `PedidoService::crear()`; si una regla falla, vuelve al carrito con el motivo y lo escrito
+- [x] Primera Policy: `PedidoPolicy` (`view`: el cliente solo los suyos, el personal todos; `create`: solo clientes)
+- [x] "Mis pedidos" paginado y detalle del pedido (usa la copia de nombre/precio del detalle)
+- [x] Enlaces "Carrito (n)" y "Mis pedidos" en la navegación del cliente
+- [x] Tests `CarritoPedidoTest` (9 casos)
 
 ## Fase 4. Máquina de estados
 
