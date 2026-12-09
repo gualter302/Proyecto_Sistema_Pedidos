@@ -73,13 +73,44 @@ docker compose exec -T app php artisan db:seed              # si ya migraste sin
 docker compose exec -T app php artisan migrate:fresh --seed # empezar de cero (BORRA todos los datos)
 ```
 
-| Restaurante | URL | Usuarios (clave `password`) |
-|---|---|---|
-| Pizzería La Esquina | http://pizzeria.localhost:8002 | `admin@pizzeria.test`, `cocina@pizzeria.test`, `repartidor@pizzeria.test`, `cliente@pizzeria.test` |
-| Cevichería El Puerto | http://cevicheria.localhost:8002 | `admin@cevicheria.test`, `cocina@...`, `repartidor@...`, `cliente@...` |
+### Usuarios y contraseñas de prueba
 
-Cada usuario solo puede iniciar sesión en el subdominio de su restaurante.
-En http://localhost:8002 (dominio central) se registran restaurantes nuevos.
+Son datos de demostración para probar la app localmente. **Todos usan la contraseña `password`.**
+Iniciar sesión en la página `/login` del restaurante al que pertenece cada usuario.
+
+**Pizzería La Esquina**: http://pizzeria.localhost:8002/login (atiende de 11:00 a 23:00)
+
+| Rol | Correo | Contraseña | Qué puede probar |
+|---|---|---|---|
+| Administrador | `admin@pizzeria.test` | `password` | Menú, inventario, personal, datos del restaurante, reportes y tablero de pedidos |
+| Cocina | `cocina@pizzeria.test` | `password` | Tablero: aceptar, rechazar, marcar listo, entregar retiros |
+| Repartidor | `repartidor@pizzeria.test` | `password` | Tomar deliveries listos y marcarlos entregados |
+| Cliente | `cliente@pizzeria.test` | `password` | Carrito, pedir, pagar, cancelar, seguimiento y notificaciones |
+
+**Cevichería El Puerto**: http://cevicheria.localhost:8002/login (atiende de 08:00 a 17:00)
+
+| Rol | Correo | Contraseña |
+|---|---|---|
+| Administrador | `admin@cevicheria.test` | `password` |
+| Cocina | `cocina@cevicheria.test` | `password` |
+| Repartidor | `repartidor@cevicheria.test` | `password` |
+| Cliente | `cliente@cevicheria.test` | `password` |
+
+Cada usuario solo puede iniciar sesión en el subdominio de su restaurante (por ejemplo, `admin@pizzeria.test`
+no entra en la cevichería). Para crear más usuarios:
+- **Cliente nuevo:** «Registrarse» en el subdominio del restaurante, por ejemplo http://pizzeria.localhost:8002/register.
+- **Cocina o repartidor nuevo:** el administrador los crea en **Administración → Personal**.
+- **Restaurante nuevo con su administrador:** registrarlo en el dominio central http://localhost:8002/register.
+
+Otras credenciales locales, ya configuradas en `docker-compose.yml` y `src/.env.example`:
+
+| Qué | Dato |
+|---|---|
+| Base de datos PostgreSQL | host `localhost`, puerto `5435`, base `pedidos`, usuario `pedidos`, contraseña `secret` |
+| API | Se inicia sesión con los mismos usuarios en `POST /api/login` (ver la sección API) |
+
+`src/.env` no se sube al repositorio porque contiene `APP_KEY`, la clave propia de cada instalación.
+Se crea con el paso 3 de la instalación y se completa con el paso 4.
 
 ## Probar el sistema paso a paso
 
