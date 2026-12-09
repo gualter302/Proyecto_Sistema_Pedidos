@@ -9,6 +9,7 @@
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
         @vite(['resources/css/app.css', 'resources/js/app.js'])
+        @livewireStyles
     </head>
     <body class="font-sans antialiased bg-gray-100 text-gray-900">
         <header class="bg-white shadow-sm">
@@ -102,5 +103,6 @@
                 <p class="text-sm text-gray-500">Para hacer un pedido, <a href="{{ route('login') }}" class="text-indigo-600 hover:text-indigo-800">inicia sesión</a> o crea tu cuenta de cliente.</p>
             @endguest
         </main>
+        @livewireScriptConfig {{-- datos que necesita Livewire (CSRF, URL de actualización) --}}
     </body>
 </html>

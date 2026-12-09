@@ -151,8 +151,19 @@
 
 ## Fase 6. Paneles en vivo (Livewire)
 
-- [ ] Panel de cocina y panel de repartidor
-- [ ] Seguimiento del pedido para el cliente
+### Paso 6.1 — Livewire y tablero en vivo del personal (RF-35, RF-36)
+
+- [x] Livewire 4 instalado; Livewire + Alpine empaquetados por Vite (`resources/js/app.js`), sin el paquete `alpinejs` duplicado; `inject_assets` desactivado + `@livewireStyles` / `@livewireScriptConfig` en los layouts
+- [x] Componente `App\Livewire\TableroPedidos`: `wire:poll.5s.visible`, columnas por rol, acciones con `wire:click` que pasan por `PedidoPolicy` y `FlujoPedidoService`
+- [x] `EnsureRol` como middleware persistente de Livewire (las llamadas AJAX vuelven a exigir el rol)
+- [x] `wire:key` por tarjeta y `wire:loading.attr="disabled"` contra el doble clic
+- [x] Tests `TableroPedidosTest` (8 casos con `Livewire::test`)
+
+### Paso 6.2 — Seguimiento en vivo y notificaciones al cliente (RF-37, RF-38, RF-39)
+
+- [ ] Seguimiento del pedido en vivo para el cliente
+- [ ] Notificación al cliente en cada cambio de estado
+- [ ] Tiempo estimado de entrega según la carga de la cocina
 
 ## Fase 7. API REST y reportes
 
