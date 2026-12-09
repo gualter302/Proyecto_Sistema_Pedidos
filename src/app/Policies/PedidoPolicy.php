@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\EstadoPedido;
 use App\Enums\Rol;
 use App\Models\Pedido;
 use App\Models\User;
@@ -12,7 +13,7 @@ use App\Models\User;
  * Laravel la encuentra sola por convención de nombres (Pedido -> PedidoPolicy) y se usa con
  * $this->authorize('view', $pedido), @can('view', $pedido) o Gate::allows(...).
  *
- * Fase 3: ver y crear. En la Fase 4 se agregarán las transiciones (aceptar, preparar, entregar...).
+ * Fase 3: ver y crear. Fase 4: una habilidad por transición (aceptar, rechazar, marcarListo, tomar, entregar).
  * El aislamiento entre restaurantes ya lo da el global scope: aquí solo miramos el rol.
  */
 class PedidoPolicy
@@ -29,5 +30,58 @@ class PedidoPolicy
     public function create(User $user): bool
     {
         return $user->tieneRol(Rol::Cliente);
+    }
+
+    // ===== Transiciones (Fase 4, RF-23) =====
+    // Cada método responde "¿este usuario puede hacer ESTA acción sobre ESTE pedido ahora?".
+    // Mira el rol y también el estado, así las vistas usan @can('aceptar', $pedido) para
+    // mostrar solo los botones que tienen sentido. FlujoPedidoService vuelve a validar el
+    // estado dentro de la transacción (por si cambió entre que se mostró el botón y el clic).
+    // El admin puede hacer lo de cocina (supervisa el restaurante); repartir es solo del repartidor.
+
+    /** Cocina acepta un pedido pagado. */
+    public function aceptar(User $user, Pedido $pedido): bool
+    {
+        return $this->esCocina($user) && $pedido->estado === EstadoPedido::Pagado;
+    }
+
+    /** Cocina rechaza un pedido pagado. */
+    public function rechazar(User $user, Pedido $pedido): bool
+    {
+        return $this->aceptar($user, $pedido);
+    }
+
+    /** Cocina marca como listo lo que está preparando. */
+    public function marcarListo(User $user, Pedido $pedido): bool
+    {
+        return $this->esCocina($user) && $pedido->estado === EstadoPedido::EnPreparacion;
+    }
+
+    /** Un repartidor toma un pedido de delivery listo. */
+    public function tomar(User $user, Pedido $pedido): bool
+    {
+        return $user->tieneRol(Rol::Repartidor)
+            && $pedido->estado === EstadoPedido::Listo
+            && $pedido->esDelivery();
+    }
+
+    /**
+     * Entregar: en delivery solo el repartidor ASIGNADO; en retiro, la cocina
+     * (el cliente pasa por el local y se lo entregan en el mostrador).
+     */
+    public function entregar(User $user, Pedido $pedido): bool
+    {
+        if ($pedido->esDelivery()) {
+            return $user->tieneRol(Rol::Repartidor)
+                && $pedido->estado === EstadoPedido::EnCamino
+                && (int) $pedido->repartidor_id === (int) $user->id;
+        }
+
+        return $this->esCocina($user) && $pedido->estado === EstadoPedido::Listo;
+    }
+
+    private function esCocina(User $user): bool
+    {
+        return $user->tieneRol(Rol::Cocina, Rol::Admin);
     }
 }

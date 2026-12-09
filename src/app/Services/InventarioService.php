@@ -18,7 +18,7 @@ use InvalidArgumentException;
  * por aquí y deja un MovimientoInventario (auditoría: quién, cuándo, cuánto, por qué).
  *
  * Fase 3: reservar() aparta el stock de un pedido nuevo (RN-05).
- * Fases 4 y 5: consumir() y liberar().
+ * Fase 4: consumir() al entrar en preparación; liberar() al rechazar (y en la Fase 5 al cancelar o expirar).
  */
 class InventarioService
 {
@@ -91,6 +91,71 @@ class InventarioService
                     'user_id' => $usuario?->id,
                     'pedido_id' => $pedido->id,
                     'tipo' => TipoMovimiento::Reserva,
+                    'cantidad' => $cantidad,
+                    'nota' => "Pedido {$pedido->numero()}",
+                ]);
+            }
+        });
+    }
+
+    /**
+     * El pedido entra en preparación: lo reservado se DESCUENTA de verdad (RF-29).
+     * stock_actual baja y stock_reservado baja en la misma cantidad.
+     */
+    public function consumir(Pedido $pedido, ?User $usuario = null): void
+    {
+        $this->cerrarReserva($pedido, TipoMovimiento::Consumo, $usuario);
+    }
+
+    /**
+     * El pedido se cancela, se rechaza o expira: lo reservado vuelve a estar disponible (RF-34).
+     * Solo baja stock_reservado; la mercadería nunca salió de la bodega.
+     */
+    public function liberar(Pedido $pedido, ?User $usuario = null): void
+    {
+        $this->cerrarReserva($pedido, TipoMovimiento::Liberacion, $usuario);
+    }
+
+    /**
+     * Consume o libera lo que el pedido TIENE reservado.
+     *
+     * La cantidad sale de los movimientos del propio pedido (reservas - consumos - liberaciones),
+     * NO de la receta actual: si el admin cambió la receta después de crear el pedido, igual
+     * se devuelve exactamente lo que se reservó. Además es idempotente: llamarlo dos veces
+     * no descuenta dos veces, porque la segunda vez ya no queda nada pendiente.
+     */
+    private function cerrarReserva(Pedido $pedido, TipoMovimiento $tipo, ?User $usuario): void
+    {
+        DB::transaction(function () use ($pedido, $tipo, $usuario) {
+            $pendiente = $pedido->movimientos()
+                ->get()
+                ->groupBy('ingrediente_id')
+                ->map(fn ($movs) => round(
+                    $movs->where('tipo', TipoMovimiento::Reserva)->sum('cantidad')
+                    - $movs->whereIn('tipo', [TipoMovimiento::Consumo, TipoMovimiento::Liberacion])->sum('cantidad'), 2
+                ))
+                ->filter(fn ($cantidad) => $cantidad > 0);
+
+            if ($pendiente->isEmpty()) {
+                return;
+            }
+
+            $filas = Ingrediente::whereKey($pendiente->keys())->orderBy('id')->lockForUpdate()->get();
+
+            foreach ($filas as $fila) {
+                $cantidad = $pendiente[$fila->id];
+
+                $cambios = ['stock_reservado' => max(0, round((float) $fila->stock_reservado - $cantidad, 2))];
+                if ($tipo === TipoMovimiento::Consumo) {
+                    $cambios['stock_actual'] = round((float) $fila->stock_actual - $cantidad, 2);
+                }
+                $fila->update($cambios);
+
+                $fila->movimientos()->create([
+                    'tenant_id' => $fila->tenant_id,
+                    'user_id' => $usuario?->id,
+                    'pedido_id' => $pedido->id,
+                    'tipo' => $tipo,
                     'cantidad' => $cantidad,
                     'nota' => "Pedido {$pedido->numero()}",
                 ]);

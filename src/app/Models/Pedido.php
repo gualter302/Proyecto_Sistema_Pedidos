@@ -52,6 +52,17 @@ class Pedido extends Model
         return $this->hasMany(MovimientoInventario::class);
     }
 
+    /** Cambios de estado, del más antiguo al más reciente (RF-28). */
+    public function historial(): HasMany
+    {
+        return $this->hasMany(HistorialEstado::class)->oldest()->orderBy('id');
+    }
+
+    public function esDelivery(): bool
+    {
+        return $this->tipo_entrega === TipoEntrega::Delivery;
+    }
+
     /** Número visible para el cliente: #000123 */
     public function numero(): string
     {
