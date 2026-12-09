@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Enums\EstadoPedido;
+use App\Enums\MetodoPago;
 use App\Enums\Rol;
 use App\Enums\TipoEntrega;
 use App\Models\Pedido;
@@ -20,7 +21,7 @@ use Illuminate\Support\Carbon;
  *
  * Usa los MISMOS servicios que la aplicación (PedidoService y FlujoPedidoService):
  * así los pedidos reservan/consumen stock y tienen historial como si fueran reales.
- * Como el pago llega en la Fase 5, el "pagado" se simula con una transición del sistema.
+ * Los pedidos "pagados" pasan por el pago simulado de la Fase 5 (quedan con su registro en pagos).
  *
  * Solo crea pedidos en restaurantes que todavía no tienen ninguno (idempotente).
  */
@@ -69,7 +70,7 @@ class PedidosDemoSeeder extends Seeder
                 if ($hasta === EstadoPedido::PendientePago) {
                     continue;
                 }
-                $flujo->cambiarEstado($pedido, EstadoPedido::Pagado, null, 'Pago simulado (datos de prueba)');
+                $flujo->pagar($pedido, $cliente, MetodoPago::Tarjeta);
 
                 if (in_array($hasta, [EstadoPedido::EnPreparacion, EstadoPedido::Listo], true)) {
                     $flujo->aceptar($pedido, $cocina);

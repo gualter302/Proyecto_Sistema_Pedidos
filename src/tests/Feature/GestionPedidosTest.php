@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\EstadoPedido;
+use App\Enums\MetodoPago;
 use App\Enums\Rol;
 use App\Enums\TipoEntrega;
 use App\Models\Categoria;
@@ -63,7 +64,7 @@ class GestionPedidosTest extends TestCase
         $tenancy = app(TenantManager::class);
         $tenancy->setTenant($this->pizzeria);
         $pedido = app(PedidoService::class)->crear($this->cliente, [['producto_id' => $this->pizza->id, 'cantidad' => 1]], $tipo, 'Calle 1');
-        app(FlujoPedidoService::class)->cambiarEstado($pedido, EstadoPedido::Pagado, null);
+        app(FlujoPedidoService::class)->pagar($pedido, $this->cliente, MetodoPago::Tarjeta);
         $tenancy->setTenant(null);
 
         return $pedido;

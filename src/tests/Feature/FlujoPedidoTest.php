@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\EstadoPedido;
+use App\Enums\MetodoPago;
 use App\Enums\Rol;
 use App\Enums\TipoEntrega;
 use App\Enums\TipoMovimiento;
@@ -75,9 +76,9 @@ class FlujoPedidoTest extends TestCase
     {
         $pedido = app(PedidoService::class)->crear($this->cliente, [['producto_id' => $this->pizza->id, 'cantidad' => 2]], $tipo, 'Calle 1');
 
-        // El pago llega en la Fase 5; por ahora lo simulamos con una transición del sistema.
+        // Pago simulado (Fase 5): registra el cobro y pasa a PAGADO.
         if ($hasta !== EstadoPedido::PendientePago) {
-            $this->flujo->cambiarEstado($pedido, EstadoPedido::Pagado, null, 'Pago simulado (test)');
+            $this->flujo->pagar($pedido, $this->cliente, MetodoPago::Tarjeta);
         }
 
         return $pedido;
@@ -132,7 +133,7 @@ class FlujoPedidoTest extends TestCase
             $historial->map(fn ($h) => $h->estado_nuevo->value)->all(),
         );
         $this->assertSame($this->repartidor->id, $historial->last()->user_id);
-        $this->assertNull($historial[1]->user_id); // el pago simulado lo hizo "el sistema"
+        $this->assertSame($this->cliente->id, $historial[1]->user_id); // pagó el cliente
 
         $this->assertSame(1, $pedido->movimientos()->where('tipo', TipoMovimiento::Consumo)->count());
     }

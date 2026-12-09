@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\EstadoPedido;
+use App\Enums\MetodoPago;
 use App\Exceptions\PedidoException;
 use App\Exceptions\TransicionInvalidaException;
 use App\Models\Pedido;
@@ -18,11 +19,58 @@ use Illuminate\Support\Facades\DB;
  *   - Este servicio               -> las EJECUTA: valida la transición, aplica el efecto
  *                                    en el stock y deja el registro en el historial.
  *
- * La Fase 5 agregará pagar(), cancelar() y expirar() usando el mismo cambiarEstado().
+ * Fase 5: pagar(), cancelar() y expirar() usan el mismo cambiarEstado(); los cobros y
+ * devoluciones se registran con PagoService dentro de la misma transacción.
  */
 class FlujoPedidoService
 {
-    public function __construct(private InventarioService $inventario) {}
+    public function __construct(
+        private InventarioService $inventario,
+        private PagoService $pagos,
+    ) {}
+
+    /**
+     * El cliente paga su pedido pendiente (RF-30). Pasarela simulada: se aprueba siempre,
+     * salvo que el plazo de 15 minutos ya haya vencido (RN-06).
+     */
+    public function pagar(Pedido $pedido, User $cliente, MetodoPago $metodo): Pedido
+    {
+        return $this->cambiarEstado($pedido, EstadoPedido::Pagado, $cliente, efecto: function (Pedido $p) use ($cliente, $metodo) {
+            if ($p->plazoVencido()) {
+                throw new PedidoException('El plazo para pagar este pedido venció. Haz un pedido nuevo.');
+            }
+
+            $this->pagos->registrarPago($p, $metodo, $cliente);
+        });
+    }
+
+    /**
+     * El cliente cancela su pedido (RF-32). La máquina de estados solo lo permite desde
+     * PENDIENTE_PAGO o PAGADO (RN-07): una vez en preparación ya no se puede.
+     * Se libera el stock y, si ya había pagado, se le devuelve el 100 % (RF-33).
+     */
+    public function cancelar(Pedido $pedido, User $cliente, ?string $motivo = null): Pedido
+    {
+        return $this->cambiarEstado($pedido, EstadoPedido::Cancelado, $cliente, $motivo ?: 'Cancelado por el cliente', function (Pedido $p) use ($cliente) {
+            $this->inventario->liberar($p, $cliente);
+            $this->pagos->reembolsar($p, $cliente);
+        });
+    }
+
+    /**
+     * El sistema expira un pedido que no se pagó a tiempo (RF-31, RN-06) y libera su stock (RF-34).
+     * Lo llama el comando programado pedidos:expirar (paso 5.2). Usuario null = sistema.
+     */
+    public function expirar(Pedido $pedido): Pedido
+    {
+        return $this->cambiarEstado($pedido, EstadoPedido::Expirado, null, 'Sin pago dentro del plazo', function (Pedido $p) {
+            if (! $p->plazoVencido()) {
+                throw new PedidoException("El pedido {$p->numero()} todavía está dentro del plazo de pago.");
+            }
+
+            $this->inventario->liberar($p);
+        });
+    }
 
     /** Cocina acepta un pedido pagado: empieza a prepararlo y se DESCUENTA el stock (RF-24, RF-29). */
     public function aceptar(Pedido $pedido, User $usuario): Pedido
@@ -33,8 +81,8 @@ class FlujoPedidoService
     }
 
     /**
-     * Cocina rechaza un pedido pagado, con motivo obligatorio (RF-24). Se LIBERA el stock.
-     * El reembolso (RN-08) se registrará en la Fase 5, cuando exista la tabla pagos.
+     * Cocina rechaza un pedido pagado, con motivo obligatorio (RF-24).
+     * Se LIBERA el stock y se REEMBOLSA el 100 % de lo pagado (RN-08).
      */
     public function rechazar(Pedido $pedido, User $usuario, string $motivo): Pedido
     {
@@ -44,6 +92,7 @@ class FlujoPedidoService
 
         return $this->cambiarEstado($pedido, EstadoPedido::Rechazado, $usuario, $motivo, function (Pedido $p) use ($usuario) {
             $this->inventario->liberar($p, $usuario);
+            $this->pagos->reembolsar($p, $usuario);
         });
     }
 
@@ -123,6 +172,7 @@ class FlujoPedidoService
             $fila->save();
 
             $fila->historial()->create([
+                'tenant_id' => $fila->tenant_id, // explícito: el comando de expiración corre sin subdominio
                 'user_id' => $usuario?->id,
                 'estado_anterior' => $anterior,
                 'estado_nuevo' => $nuevo,

@@ -14,6 +14,7 @@ use App\Models\User;
  * $this->authorize('view', $pedido), @can('view', $pedido) o Gate::allows(...).
  *
  * Fase 3: ver y crear. Fase 4: una habilidad por transición (aceptar, rechazar, marcarListo, tomar, entregar).
+ * Fase 5: pagar y cancelar (cliente dueño del pedido).
  * El aislamiento entre restaurantes ya lo da el global scope: aquí solo miramos el rol.
  */
 class PedidoPolicy
@@ -78,6 +79,26 @@ class PedidoPolicy
         }
 
         return $this->esCocina($user) && $pedido->estado === EstadoPedido::Listo;
+    }
+
+    // ===== Acciones del cliente (Fase 5) =====
+
+    /** Solo el dueño paga, y solo mientras está pendiente de pago. */
+    public function pagar(User $user, Pedido $pedido): bool
+    {
+        return $this->esDueno($user, $pedido) && $pedido->estado === EstadoPedido::PendientePago;
+    }
+
+    /** RN-07: el cliente cancela solo antes de que la cocina empiece (pendiente de pago o pagado). */
+    public function cancelar(User $user, Pedido $pedido): bool
+    {
+        return $this->esDueno($user, $pedido)
+            && in_array($pedido->estado, [EstadoPedido::PendientePago, EstadoPedido::Pagado], true);
+    }
+
+    private function esDueno(User $user, Pedido $pedido): bool
+    {
+        return $user->tieneRol(Rol::Cliente) && (int) $pedido->cliente_id === (int) $user->id;
     }
 
     private function esCocina(User $user): bool

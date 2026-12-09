@@ -2,12 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\EstadoPedido;
+use App\Enums\MetodoPago;
 use App\Enums\TipoEntrega;
 use App\Exceptions\PedidoException;
 use App\Http\Requests\ConfirmarPedidoRequest;
 use App\Models\Pedido;
 use App\Services\CarritoService;
+use App\Services\FlujoPedidoService;
 use App\Services\PedidoService;
+use Illuminate\Validation\Rule;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -32,7 +36,48 @@ class PedidoController extends Controller
     {
         Gate::authorize('view', $pedido); // PedidoPolicy::view -> 403 si no es suyo
 
-        return view('pedidos.show', ['pedido' => $pedido->load(['detalles', 'historial.usuario'])]);
+        return view('pedidos.show', [
+            'pedido' => $pedido->load(['detalles', 'historial.usuario', 'pagos']),
+            'metodosPago' => MetodoPago::cases(),
+        ]);
+    }
+
+    /** Pago simulado del pedido pendiente (RF-30). */
+    public function pagar(Request $request, Pedido $pedido, FlujoPedidoService $flujo): RedirectResponse
+    {
+        $metodo = $request->validate(['metodo' => ['required', Rule::enum(MetodoPago::class)]])['metodo'];
+
+        return $this->accionDelCliente('pagar', $request, $pedido,
+            fn () => $flujo->pagar($pedido, $request->user(), MetodoPago::from($metodo)),
+            "Pago aprobado. El pedido {$pedido->numero()} pasó a la cocina.");
+    }
+
+    /** Cancelación por el cliente (RF-32), con reembolso si ya había pagado (RF-33). */
+    public function cancelar(Request $request, Pedido $pedido, FlujoPedidoService $flujo): RedirectResponse
+    {
+        $estabaPagado = $pedido->estado === EstadoPedido::Pagado;
+
+        return $this->accionDelCliente('cancelar', $request, $pedido,
+            fn () => $flujo->cancelar($pedido, $request->user()),
+            "Pedido {$pedido->numero()} cancelado.".($estabaPagado ? " Se registró el reembolso de \${$pedido->total}." : ''));
+    }
+
+    private function accionDelCliente(string $habilidad, Request $request, Pedido $pedido, \Closure $accion, string $exito): RedirectResponse
+    {
+        if (Gate::denies($habilidad, $pedido)) {
+            // Un pedido ajeno -> 403. El suyo pero en otro estado -> mensaje claro.
+            abort_unless((int) $pedido->cliente_id === (int) $request->user()->id, 403);
+
+            return back()->with('error', "El pedido está «{$pedido->estado->etiqueta()}»: esa acción ya no es posible.");
+        }
+
+        try {
+            $accion();
+        } catch (PedidoException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('pedidos.show', $pedido)->with('status', $exito);
     }
 
     public function store(ConfirmarPedidoRequest $request, CarritoService $carrito, PedidoService $pedidos): RedirectResponse

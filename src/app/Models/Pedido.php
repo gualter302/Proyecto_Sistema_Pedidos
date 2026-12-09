@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\EstadoPedido;
 use App\Enums\TipoEntrega;
+use App\Enums\TipoPago;
 use App\Models\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -56,6 +57,26 @@ class Pedido extends Model
     public function historial(): HasMany
     {
         return $this->hasMany(HistorialEstado::class)->oldest()->orderBy('id');
+    }
+
+    /** Pagos y reembolsos (Fase 5). */
+    public function pagos(): HasMany
+    {
+        return $this->hasMany(Pago::class);
+    }
+
+    /** Lo cobrado menos lo devuelto. Se calcula en centavos para no arrastrar errores de float. */
+    public function saldoPagado(): float
+    {
+        $centavos = $this->pagos()->get()->sum(fn (Pago $p) => (int) round((float) $p->monto * 100) * ($p->tipo === TipoPago::Pago ? 1 : -1));
+
+        return $centavos / 100;
+    }
+
+    /** ¿Ya pasó el plazo para pagar? (RN-06) */
+    public function plazoVencido(): bool
+    {
+        return $this->expira_en !== null && $this->expira_en->isPast();
     }
 
     public function esDelivery(): bool
