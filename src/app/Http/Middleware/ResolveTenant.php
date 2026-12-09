@@ -34,8 +34,18 @@ class ResolveTenant
         $tenant = Tenant::where('slug', $slug)->where('activo', true)->firstOrFail();
         $this->tenancy->setTenant($tenant);
 
-        // Defensa extra: si hay sesión de un usuario de OTRO restaurante, lo enviamos al suyo.
         $user = $request->user();
+
+        // Fase 7: en la API no hay sesión ni redirecciones. Un token emitido en la pizzería
+        // NO sirve en la cevichería (403), y el token de un usuario desactivado deja de servir.
+        if (! $request->hasSession()) {
+            abort_if($user && (int) $user->tenant_id !== (int) $tenant->id, 403, 'Este token pertenece a otro restaurante.');
+            abort_if($user && $user->activo === false, 403, 'Tu cuenta fue desactivada por el administrador.');
+
+            return $next($request);
+        }
+
+        // Defensa extra: si hay sesión de un usuario de OTRO restaurante, lo enviamos al suyo.
         if ($user && $user->tenant_id !== $tenant->id && $user->tenant) {
             return redirect()->to($user->tenant->url($request, $request->getRequestUri()));
         }

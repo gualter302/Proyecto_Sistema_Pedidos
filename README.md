@@ -39,6 +39,31 @@ docker compose exec -T app php artisan db:seed
 Cada usuario solo puede iniciar sesión en el subdominio de su restaurante.
 En http://localhost:8002 (dominio central) se registran restaurantes nuevos.
 
+## API REST (Sanctum)
+
+La API vive en el subdominio de cada restaurante: `http://pizzeria.localhost:8002/api/...`.
+Las rutas protegidas piden `Authorization: Bearer <token>` y `Accept: application/json`.
+
+| Método | Ruta | Quién | Qué hace |
+|---|---|---|---|
+| GET | `/api/menu` | público | Menú del restaurante |
+| POST | `/api/login` | público | `{email, password, dispositivo?}` → token (5 intentos/min) |
+| GET | `/api/yo` | token | Usuario dueño del token |
+| POST | `/api/logout` | token | Revoca el token actual |
+| GET | `/api/pedidos?estado=` | token | Cliente: los suyos · repartidor: deliveries listos y los suyos · cocina/admin: todos |
+| POST | `/api/pedidos` | cliente | `{tipo_entrega, direccion?, notas?, items: [{producto_id, cantidad}]}` |
+| GET | `/api/pedidos/{id}` | token | Detalle con historial y pagos |
+| POST | `/api/pedidos/{id}/{accion}` | según rol | `pagar {metodo}`, `cancelar {motivo?}`, `aceptar`, `rechazar {motivo}`, `listo`, `tomar`, `entregar` |
+
+Respuestas de error: 401 sin token, 403 rol o restaurante equivocado, 404 pedido de otro restaurante,
+409 el pedido ya cambió de estado, 422 validación o regla del negocio.
+
+```bash
+curl -X POST http://pizzeria.localhost:8002/api/login -H "Accept: application/json" \
+     -d email=cliente@pizzeria.test -d password=password
+curl http://pizzeria.localhost:8002/api/pedidos -H "Accept: application/json" -H "Authorization: Bearer <token>"
+```
+
 ## Pruebas
 
 ```bash
