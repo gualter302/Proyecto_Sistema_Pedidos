@@ -3,8 +3,10 @@
 namespace App\Services;
 
 use App\Enums\TipoMovimiento;
+use App\Exceptions\StockInsuficienteException;
 use App\Models\Ingrediente;
 use App\Models\MovimientoInventario;
+use App\Models\Pedido;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -15,7 +17,8 @@ use InvalidArgumentException;
  * Regla: el stock NUNCA se edita directamente en un formulario. Cada cambio pasa
  * por aquí y deja un MovimientoInventario (auditoría: quién, cuándo, cuánto, por qué).
  *
- * En la Fase 3 se agregarán reservar(), consumir() y liberar() para los pedidos.
+ * Fase 3: reservar() aparta el stock de un pedido nuevo (RN-05).
+ * Fases 4 y 5: consumir() y liberar().
  */
 class InventarioService
 {
@@ -46,6 +49,53 @@ class InventarioService
         }
 
         return $this->mover($ingrediente, TipoMovimiento::Ajuste, $diferencia, $usuario, $nota);
+    }
+
+    /**
+     * Reserva el stock que necesita un pedido nuevo (RF-20, RN-05).
+     *
+     * Reservar NO descuenta: sube stock_reservado. El stock disponible para otros
+     * pedidos (stock_actual - stock_reservado) baja, pero la mercadería sigue en bodega
+     * hasta que la cocina empiece a prepararlo (consumir, Fase 4) o el pedido se cancele (liberar, Fase 5).
+     *
+     * Todo o nada: si a UN ingrediente no le alcanza, no se reserva ninguno.
+     *
+     * @param  array<int, float>  $necesidades  [ingrediente_id => cantidad total que necesita el pedido]
+     *
+     * @throws StockInsuficienteException
+     */
+    public function reservar(array $necesidades, Pedido $pedido, ?User $usuario = null): void
+    {
+        DB::transaction(function () use ($necesidades, $pedido, $usuario) {
+            // Bloqueamos las filas SIEMPRE en el mismo orden (por id). Si dos pedidos
+            // piden los mismos ingredientes, ambos esperan en la misma fila y no se
+            // bloquean mutuamente (deadlock). Mientras tengamos el lock, nadie más
+            // puede reservar ese stock: así dos pedidos no se llevan la última porción (RNF-05).
+            $filas = Ingrediente::whereKey(array_keys($necesidades))
+                ->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+
+            $faltantes = collect($necesidades)
+                ->filter(fn ($cantidad, $id) => ! $filas->has($id) || round($filas[$id]->stockDisponible(), 2) < round($cantidad, 2))
+                ->keys()->all();
+
+            if ($faltantes) {
+                throw new StockInsuficienteException($faltantes);
+            }
+
+            foreach ($necesidades as $id => $cantidad) {
+                $fila = $filas[$id];
+                $fila->update(['stock_reservado' => round((float) $fila->stock_reservado + $cantidad, 2)]);
+
+                $fila->movimientos()->create([
+                    'tenant_id' => $fila->tenant_id,
+                    'user_id' => $usuario?->id,
+                    'pedido_id' => $pedido->id,
+                    'tipo' => TipoMovimiento::Reserva,
+                    'cantidad' => $cantidad,
+                    'nota' => "Pedido {$pedido->numero()}",
+                ]);
+            }
+        });
     }
 
     /**

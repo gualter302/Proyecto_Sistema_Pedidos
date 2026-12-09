@@ -44,13 +44,18 @@ class Tenant extends Model
         return $this->hasMany(Producto::class);
     }
 
+    public function pedidos(): HasMany
+    {
+        return $this->hasMany(Pedido::class);
+    }
+
     public function ingredientes(): HasMany
     {
         return $this->hasMany(Ingrediente::class);
     }
 
     /**
-     * ¿El restaurante está atendiendo en este momento? (lo usará también la fase 3, RN-01)
+     * ¿El restaurante está atendiendo en este momento? (RN-02; lo usa PedidoService)
      * Las horas se guardan como "08:00:00"; comparar textos HH:MM:SS funciona porque
      * tienen el mismo formato. La hora actual usa la zona America/Guayaquil (config/app.php).
      */

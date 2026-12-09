@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * Un movimiento de inventario (auditoría de cada cambio de stock).
  */
-#[Fillable(['ingrediente_id', 'user_id', 'tipo', 'cantidad', 'nota', 'tenant_id'])]
+#[Fillable(['ingrediente_id', 'user_id', 'pedido_id', 'tipo', 'cantidad', 'nota', 'tenant_id'])]
 class MovimientoInventario extends Model
 {
     use BelongsToTenant;
@@ -33,6 +33,11 @@ class MovimientoInventario extends Model
     public function ingrediente(): BelongsTo
     {
         return $this->belongsTo(Ingrediente::class);
+    }
+
+    public function pedido(): BelongsTo
+    {
+        return $this->belongsTo(Pedido::class);
     }
 
     public function usuario(): BelongsTo

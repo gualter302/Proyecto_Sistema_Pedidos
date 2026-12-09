@@ -88,9 +88,22 @@
 
 ## Fase 3. Creación de pedidos
 
-- [ ] `pedidos` y `detalle_pedido`
-- [ ] `PedidoService::crear()` con transacción y reserva de stock
-- [ ] Validaciones: horario, monto mínimo, stock disponible
+### Paso 3.1 — Modelo de datos y PedidoService (RF-16 a RF-20)
+
+- [x] Migraciones `pedidos` (montos ya calculados, `expira_en`), `detalle_pedido` (copia de nombre y precio, RN-10) y `movimientos_inventario.pedido_id`
+- [x] Enums `EstadoPedido` (9 estados, `esFinal()`, `color()`) y `TipoEntrega` (delivery, retiro)
+- [x] Modelos `Pedido` y `DetallePedido` con `BelongsToTenant`
+- [x] `InventarioService::reservar()`: todo o nada, `lockForUpdate()` en orden de id (sin deadlocks), sube `stock_reservado` y registra movimientos `reserva` con el pedido
+- [x] `PedidoService::crear()`: horario (RN-02), dirección y monto mínimo solo en delivery + costo de envío (RN-03), productos disponibles del restaurante, montos en centavos, todo en `DB::transaction` (RNF-04)
+- [x] Sin stock: no se guarda nada y se informa **qué producto** falla (RN-04)
+- [x] Factories usan el restaurante activo del `TenantManager`
+- [x] Tests `PedidoServiceTest` (11 casos)
+
+### Paso 3.2 — Carrito y pedidos del cliente (RF-16, RF-17, RF-21)
+
+- [ ] Carrito en sesión desde el menú
+- [ ] Confirmar pedido (tipo de entrega, dirección, notas) usando `PedidoService`
+- [ ] "Mis pedidos" y detalle de cada pedido
 
 ## Fase 4. Máquina de estados
 

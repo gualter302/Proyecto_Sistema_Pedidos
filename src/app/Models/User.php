@@ -9,6 +9,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -32,6 +33,12 @@ class User extends Authenticatable
             'rol' => Rol::class,   // la BD guarda 'cocina'; en PHP obtenemos Rol::Cocina
             'activo' => 'boolean',
         ];
+    }
+
+    /** Pedidos hechos por este usuario como cliente. */
+    public function pedidos(): HasMany
+    {
+        return $this->hasMany(Pedido::class, 'cliente_id');
     }
 
     /** ¿El usuario tiene alguno de estos roles? Ej: $user->tieneRol(Rol::Admin, Rol::Cocina) */

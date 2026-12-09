@@ -4,6 +4,7 @@ namespace Database\Factories;
 
 use App\Models\Categoria;
 use App\Models\Tenant;
+use App\Tenancy\TenantManager;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -16,7 +17,8 @@ class CategoriaFactory extends Factory
     public function definition(): array
     {
         return [
-            'tenant_id' => Tenant::factory(),   // si no se indica, crea un restaurante nuevo
+            // Restaurante activo en el TenantManager (si hay uno); si no, crea un restaurante nuevo.
+            'tenant_id' => fn () => app(TenantManager::class)->id() ?? Tenant::factory(),
             'nombre' => fake()->unique()->word(),
             'orden' => fake()->numberBetween(0, 10),
             'activo' => true,
