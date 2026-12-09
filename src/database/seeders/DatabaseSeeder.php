@@ -44,6 +44,6 @@ class DatabaseSeeder extends Seeder
             }
         }
 
-        $this->call(MenuSeeder::class);
+        $this->call([MenuSeeder::class, PedidosDemoSeeder::class]);
     }
 }

@@ -14,7 +14,9 @@
         'carrito.index' => 'Carrito ('.app(\App\Services\CarritoService::class)->cantidad().')',
         'pedidos.index' => 'Mis pedidos',
     ] : [];
-    $enlaces = $enlacesAdmin + $enlacesCliente;
+    // Personal (Fase 4): tablero de pedidos en curso. Va primero porque es su trabajo diario.
+    $enlacesPersonal = Auth::user()->rol?->esPersonal() ? ['gestion.pedidos' => 'Pedidos'] : [];
+    $enlaces = $enlacesPersonal + $enlacesAdmin + $enlacesCliente;
 @endphp
 <nav x-data="{ open: false }" class="bg-white border-b border-gray-100">
     <!-- Primary Navigation Menu -->
