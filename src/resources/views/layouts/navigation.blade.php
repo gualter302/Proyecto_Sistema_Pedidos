@@ -1,3 +1,11 @@
+@php
+    // Secciones de administración (nombre base de la ruta => texto). Se usan en el menú de
+    // escritorio y en el de celular. Solo el admin las ve.
+    $enlacesAdmin = Auth::user()->tieneRol(\App\Enums\Rol::Admin) ? [
+        'admin.categorias' => 'Categorías',
+        'admin.productos' => 'Productos',
+    ] : [];
+@endphp
 <nav x-data="{ open: false }" class="bg-white border-b border-gray-100">
     <!-- Primary Navigation Menu -->
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -17,11 +25,11 @@
                     </x-nav-link>
 
                     {{-- Enlaces de administración: solo los ve el admin --}}
-                    @if (Auth::user()->tieneRol(\App\Enums\Rol::Admin))
-                        <x-nav-link :href="route('admin.categorias.index')" :active="request()->routeIs('admin.categorias.*')">
-                            Categorías
+                    @foreach ($enlacesAdmin as $ruta => $texto)
+                        <x-nav-link :href="route($ruta.'.index')" :active="request()->routeIs($ruta.'.*')">
+                            {{ $texto }}
                         </x-nav-link>
-                    @endif
+                    @endforeach
                 </div>
             </div>
 
@@ -78,11 +86,11 @@
                 {{ __('Dashboard') }}
             </x-responsive-nav-link>
 
-            @if (Auth::user()->tieneRol(\App\Enums\Rol::Admin))
-                <x-responsive-nav-link :href="route('admin.categorias.index')" :active="request()->routeIs('admin.categorias.*')">
-                    Categorías
+            @foreach ($enlacesAdmin as $ruta => $texto)
+                <x-responsive-nav-link :href="route($ruta.'.index')" :active="request()->routeIs($ruta.'.*')">
+                    {{ $texto }}
                 </x-responsive-nav-link>
-            @endif
+            @endforeach
         </div>
 
         <!-- Responsive Settings Options -->

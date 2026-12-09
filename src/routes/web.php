@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\Admin\CategoriaController;
+use App\Http\Controllers\Admin\ProductoController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ImagenProductoController;
 use App\Http\Controllers\ProfileController;
 use App\Models\Tenant;
 use App\Tenancy\TenantManager;
@@ -15,6 +17,9 @@ Route::get('/', function (TenantManager $tenancy) {
     ]);
 });
 
+// Imagen de un producto (pública: la verán los clientes en el menú). Respeta el restaurante por el binding.
+Route::get('/productos/{producto}/imagen', ImagenProductoController::class)->name('productos.imagen');
+
 Route::get('/dashboard', DashboardController::class)->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function () {
@@ -27,6 +32,7 @@ Route::middleware('auth')->group(function () {
     // name:   todos los nombres de ruta empiezan con "admin." (admin.categorias.index...)
     Route::middleware('rol:admin')->prefix('admin')->name('admin.')->group(function () {
         Route::resource('categorias', CategoriaController::class)->except('show');
+        Route::resource('productos', ProductoController::class)->except('show');
     });
 
     // Más adelante: Route::middleware('rol:admin,cocina')->group(...) para el panel de cocina.
