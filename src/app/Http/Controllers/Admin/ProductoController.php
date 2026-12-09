@@ -67,6 +67,12 @@ class ProductoController extends Controller
 
     public function destroy(Producto $producto): RedirectResponse
     {
+        // Un producto que ya aparece en pedidos no se borra: el historial de ventas y los
+        // reportes lo necesitan (la FK restrictOnDelete daría un error 500). Se desactiva.
+        if ($producto->detallesPedido()->exists()) {
+            return back()->with('error', "No se puede eliminar «{$producto->nombre}»: ya tiene pedidos. Desmarca «Disponible» para quitarlo del menú.");
+        }
+
         $this->productos->eliminar($producto);
 
         return redirect()->route('admin.productos.index')

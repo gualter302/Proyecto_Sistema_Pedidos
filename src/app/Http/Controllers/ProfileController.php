@@ -48,6 +48,12 @@ class ProfileController extends Controller
 
         $user = $request->user();
 
+        // Revisión final: la vista ya oculta el botón, pero la regla se valida aquí también.
+        if (! $user->puedeEliminarCuenta()) {
+            return back()->withErrors(['password' => 'Tu cuenta no se puede eliminar: '
+                .($user->tieneRol(\App\Enums\Rol::Cliente) ? 'tiene pedidos registrados.' : 'el personal y el administrador se desactivan, no se eliminan.')], 'userDeletion');
+        }
+
         Auth::logout();
 
         $user->delete();

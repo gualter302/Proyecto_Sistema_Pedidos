@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Producto del menú (lo que el cliente pide). Su receta dice qué ingredientes consume.
@@ -43,6 +44,12 @@ class Producto extends Model
         return $this->belongsToMany(Ingrediente::class, 'recetas')
             ->withPivot('cantidad')
             ->withTimestamps();
+    }
+
+    /** Líneas de pedidos donde se vendió este producto. */
+    public function detallesPedido(): HasMany
+    {
+        return $this->hasMany(DetallePedido::class);
     }
 
     /** URL pública de la imagen (o null si no tiene). Uso en vistas: $producto->urlImagen() */

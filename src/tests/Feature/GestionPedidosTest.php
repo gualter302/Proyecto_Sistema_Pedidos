@@ -155,8 +155,14 @@ class GestionPedidosTest extends TestCase
         $this->seed(DatabaseSeeder::class); // idempotente
 
         $pizzeria = Tenant::where('slug', 'pizzeria')->first();
-        $estados = Pedido::withoutGlobalScopes()->where('tenant_id', $pizzeria->id)->pluck('estado')->map->value->sort()->values()->all();
+        $porEstado = Pedido::withoutGlobalScopes()->where('tenant_id', $pizzeria->id)
+            ->pluck('estado')->map->value->countBy()->sortKeys()->all();
 
-        $this->assertSame(['en_preparacion', 'listo', 'pagado', 'pagado', 'pendiente_pago'], $estados);
+        // Revisión final: una semana de historial (15 entregados + rechazado, cancelado y
+        // expirado) y un pedido activo en cada estado del tablero (2 pagados).
+        $this->assertSame([
+            'cancelado' => 1, 'en_camino' => 1, 'en_preparacion' => 1, 'entregado' => 15, 'expirado' => 1,
+            'listo' => 1, 'pagado' => 2, 'pendiente_pago' => 1, 'rechazado' => 1,
+        ], $porEstado);
     }
 }
