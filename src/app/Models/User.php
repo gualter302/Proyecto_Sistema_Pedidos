@@ -43,6 +43,18 @@ class User extends Authenticatable
         return $this->hasMany(Pedido::class, 'cliente_id');
     }
 
+    /**
+     * ¿Puede eliminar su propia cuenta desde el perfil? Solo un cliente sin pedidos:
+     *   - el personal (cocina/repartidor) lo desactiva el admin, no se borra solo;
+     *   - el admin no puede dejar el restaurante sin dueño;
+     *   - un cliente con pedidos se conserva por el historial y los reportes
+     *     (además, pedidos.cliente_id tiene restrictOnDelete).
+     */
+    public function puedeEliminarCuenta(): bool
+    {
+        return $this->tieneRol(Rol::Cliente) && ! $this->pedidos()->exists();
+    }
+
     /** ¿El usuario tiene alguno de estos roles? Ej: $user->tieneRol(Rol::Admin, Rol::Cocina) */
     public function tieneRol(Rol ...$roles): bool
     {

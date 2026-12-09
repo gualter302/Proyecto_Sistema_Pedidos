@@ -57,7 +57,7 @@ docker compose exec -T app php artisan migrate --seed   # crea las tablas y los 
 
 ## Datos de prueba
 
-El seeder crea dos restaurantes con su menú, inventario, recetas, personal y pedidos de ejemplo en distintos estados.
+El seeder crea dos restaurantes con su menú, inventario, recetas y personal, una semana de pedidos entregados (con un rechazado, un cancelado y un expirado) para los reportes, y un pedido activo en cada estado del tablero. El cliente queda con notificaciones sin leer y el brownie de la pizzería bajo el mínimo para ver la alerta de stock.
 
 ```bash
 docker compose exec -T app php artisan db:seed              # si ya migraste sin --seed
@@ -105,7 +105,7 @@ docker compose exec -T app php artisan test
 ```
 
 Las pruebas usan SQLite en memoria; no tocan la base de desarrollo.
-Hay 278 pruebas: aislamiento entre restaurantes, CRUD del admin, pedidos y stock, máquina de estados
+Hay 284 pruebas: aislamiento entre restaurantes, CRUD del admin, pedidos y stock, máquina de estados
 (los 71 pares de transiciones inválidas), pagos y expiración, componentes Livewire, API y reportes,
 y un recorrido completo por HTTP desde el registro del restaurante hasta la entrega (`FlujoCompletoTest`).
 
