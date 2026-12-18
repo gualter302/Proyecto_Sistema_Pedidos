@@ -174,3 +174,27 @@
 
 - [x] Tests del flujo completo y de transiciones inválidas (paso 8.1: `FlujoCompletoTest` por HTTP, `TransicionesInvalidasTest` con los 71 pares inválidos)
 - [x] README con instalación y usuarios de prueba (paso 8.2: funciones por rol, estructura, API, pruebas y práctica de ejemplo `docs/PRACTICA.md`)
+
+## Fase 9. Endurecimiento y orquestación con Docker Compose (Unidad 4)
+
+### Paso 9.1 — Trabajos en segundo plano
+
+- [x] Redis como cola (`QUEUE_CONNECTION=redis`) y caché, con contraseña
+- [x] Job `GenerarComprobantePedido` (PDF con dompdf) encolado al pagar; descarga en web y `GET /api/pedidos/{id}/comprobante`
+- [x] Notificación `EstadoPedidoCambiado` encolada (`ShouldQueue`) por campana y correo (`MAIL_MAILER=log`, canal `correo`)
+- [x] `PUT /api/pedidos/{id}/estado` con la acción en el cuerpo
+- [x] `/up` comprueba PostgreSQL y Redis (evento `DiagnosingHealth`)
+- [x] Tests `ColasTest` (6 casos)
+
+### Paso 9.2 — Auditoría y endurecimiento
+
+- [x] `compose.yaml` con `services`, `networks`, `volumes` y `env_file`; credenciales solo en `.env` (fuera de Git) y `.env.example` documentado
+- [x] Red `bridge` privada `backend`; volúmenes nombrados `pgdata`, `redisdata` y `storage`
+- [x] Sin bind mounts de código en producción (solo en `compose.dev.yaml`)
+- [x] Dockerfile multi-etapa (base, vendor `--no-dev --optimize`, assets, dev, runtime, web) y `.dockerignore`
+- [x] Procesos sin root: `appuser` (app, worker, scheduler), `nginx`, `postgres`, `redis`; `no-new-privileges`
+- [x] Permisos de escritura solo en `storage/` y `bootstrap/cache/`
+- [x] PostgreSQL y Redis sin `ports:` (solo `expose`); único puerto publicado: Nginx `8002`
+- [x] Healthchecks (`pg_isready`, `redis-cli ping`, `/up`), `depends_on: service_healthy`, `restart: unless-stopped`
+- [x] `scripts/e2e.sh`: token, POST pedido, PUT estado, job en Redis, puertos cerrados, reinicio y persistencia
+- [x] README con diagrama de arquitectura, tabla antes/después y despliegue en máquina limpia
