@@ -33,8 +33,10 @@ Para comprobar todo el despliegue de una vez (API, colas, puertos, reinicio y pe
 bash scripts/e2e.sh               # Linux/Mac o Git Bash en Windows
 ```
 
-> En un servidor real hay que cambiar `DB_PASSWORD` y `REDIS_PASSWORD` en `.env` y fijar `APP_KEY`
-> con `docker compose run --rm app php artisan key:generate --show` **antes** del primer `up`.
+> **Credenciales de prueba:** `SEED_ON_START=true` carga usuarios de demostración con la clave `password`
+> (ver [Usuarios de prueba](#usuarios-de-prueba)); sirve para la tarea y la auditoría. En un servidor real hay que
+> poner `SEED_ON_START=false`, cambiar `DB_PASSWORD` y `REDIS_PASSWORD` en `.env` y fijar `APP_KEY` con
+> `docker compose run --rm app php artisan key:generate --show` **antes** del primer `up`.
 
 ## Arquitectura de contenedores
 
@@ -77,8 +79,12 @@ productos, `APP_KEY` generada). Sobreviven a `docker compose down` y a recrear l
 |---|---|---|
 | Credenciales | `DB_PASSWORD: secret` escrito en el compose | Todo en `.env` (fuera de Git) inyectado con `env_file`; solo se sube `.env.example` |
 | Usuario de los procesos | `root` en todos los contenedores | `appuser` (app, worker, scheduler), `nginx`, `postgres` y `redis`; `no-new-privileges` |
+| Capacidades del kernel | Las que Docker da por defecto | `cap_drop: ALL` en los 6 servicios (ninguno corre como root, no necesitan ninguna) |
+| Recursos | Sin límite: un servicio podía acaparar la memoria del equipo | Límites de CPU y memoria por servicio (`deploy.resources.limits`), visibles en `docker compose stats` |
+| Logs | Crecían sin límite | Rotación `json-file`: 3 archivos de 10 MB por contenedor |
+| Vulnerabilidades (docker scout) | Nginx 1.27: 18 críticas y 69 altas | `app`: 0; `web` (Nginx 1.31 actualizado, sin `curl` ni módulos sin uso): 0 críticas y 3 altas de busybox/musl, sin parche publicado |
 | Imagen | Una etapa con Node, git y Composer; código, `vendor` y `node_modules` montados desde el host | Multi-etapa: Composer `--no-dev --optimize` y Vite en etapas de compilación; la imagen final solo lleva código, `vendor/` y `public/build` |
-| Tamaño | 318 MB + 257 MB de volúmenes de dependencias (no funcionaba sin montar el código) | `app` 282 MB y `web` 74 MB, autónomas (67 MB y 21 MB comprimidas) |
+| Tamaño | 318 MB + 257 MB de volúmenes de dependencias (no funcionaba sin montar el código) | `app` 282 MB y `web` 106 MB, autónomas (67 MB y 30 MB comprimidas) |
 | Permisos | Todo escribible | Código de solo lectura; escritura solo en `storage/` y `bootstrap/cache/` |
 | PostgreSQL | Publicado en el host (`5435`) | Solo `expose` en la red privada |
 | Redis / colas | No existía; notificaciones dentro del request | Redis con contraseña; worker dedicado para jobs |
@@ -96,10 +102,11 @@ Archivos: [`compose.yaml`](compose.yaml), [`docker/app/Dockerfile`](docker/app/D
 ```bash
 docker compose ps                                   # estado healthy y puertos (solo web publica 8002)
 docker compose logs -f worker                       # jobs procesados y correos enviados
-docker compose stats --no-stream                    # consumo de CPU y memoria
+docker compose stats --no-stream                    # consumo de CPU y memoria frente a su límite
 docker compose exec app sh -c "whoami; id"          # appuser, no root (igual en worker, scheduler, web, db, redis)
 docker compose exec app php artisan migrate:status  # migraciones ejecutadas
 docker compose exec app php -r "echo gethostbyname('db');"   # DNS interno de la red privada
+docker scout quickview pedidos-saas-app:latest      # escaneo de vulnerabilidades (también pedidos-saas-web)
 ```
 
 Desde el host, PostgreSQL y Redis no aceptan conexiones:

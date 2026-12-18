@@ -114,7 +114,20 @@ CMD ["php-fpm"]
 
 # ---------- 6. web: Nginx sin root (punto de entrada HTTP) ----------
 # Imagen oficial "unprivileged": corre como el usuario nginx (uid 101) y escucha en el 8080.
-FROM nginxinc/nginx-unprivileged:1.27-alpine AS web
+FROM nginxinc/nginx-unprivileged:1.31-alpine AS web
+
+# Reducción de superficie de ataque (resultado del escaneo con docker scout):
+# - apk upgrade: parches de seguridad de Alpine publicados después de la imagen base
+#   (openssl, zlib, musl, busybox...).
+# - Fuera curl y los módulos opcionales de Nginx (geoip, image-filter, njs, xslt): este
+#   servidor no los carga y arrastraban la mayoría de las vulnerabilidades críticas.
+#   El healthcheck usa wget de busybox, no curl.
+# Se hace como root y se vuelve al usuario sin privilegios de la imagen (nginx, uid 101).
+USER root
+RUN apk upgrade --no-cache \
+    && apk del --no-cache curl nginx-module-geoip nginx-module-image-filter nginx-module-njs nginx-module-xslt \
+    && rm -rf /var/cache/apk/*
+USER 101
 
 COPY docker/nginx/default.conf /etc/nginx/conf.d/default.conf
 # Solo archivos públicos (CSS/JS compilados, favicon, robots). Nada de PHP ni secretos.

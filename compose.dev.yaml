@@ -24,6 +24,15 @@ x-dev: &dev
     - ./.env:/app/.env:ro                  # "php artisan test" y otros comandos leen el archivo
     - vendor:/app/vendor                   # vendor con dependencias de desarrollo
     - storage:/app/storage
+  # En desarrollo el contenedor arranca como root (para escribir en el código montado y en
+  # vendor/) y PHP-FPM cambia a appuser. compose.yaml quita todas las capacidades
+  # (cap_drop: ALL); aquí se devuelven solo las que eso necesita. Producción no las usa.
+  cap_add:
+    - CHOWN
+    - DAC_OVERRIDE
+    - FOWNER
+    - SETGID
+    - SETUID
 
 services:
   app:
