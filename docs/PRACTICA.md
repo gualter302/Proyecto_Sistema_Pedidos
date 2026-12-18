@@ -5,12 +5,12 @@ dice qué hacer y qué resultado se debe ver (✅). Toma entre 20 y 30 minutos.
 
 ## Antes de empezar
 
-1. Tener la aplicación instalada y corriendo (ver *Instalación* en el [README](../README.md)).
-2. Empezar con los datos de prueba limpios (borra lo que haya y los vuelve a crear):
+1. Tener la aplicación desplegada (ver *Despliegue en una máquina limpia* en el [README](../README.md)).
+2. Empezar con los datos de prueba limpios (borra lo que haya y los vuelve a crear al arrancar):
 
    ```bash
+   docker compose down -v
    docker compose up -d
-   docker compose exec -T app php artisan migrate:fresh --seed
    ```
 
 3. Usuarios de prueba (todos con la contraseña `password`):
@@ -25,9 +25,9 @@ dice qué hacer y qué resultado se debe ver (✅). Toma entre 20 y 30 minutos.
 4. La sesión se guarda por navegador. Para tener dos usuarios del mismo restaurante abiertos a
    la vez, usar una **ventana normal** y otra **de incógnito** (o dos navegadores distintos).
 
-> La práctica usa la pizzería, que atiende de 11:00 a 23:00. Si se prueba fuera de ese horario,
-> el menú dice **Cerrado** y no deja confirmar pedidos: entrar como `admin@pizzeria.test`, abrir
-> **Administración → Restaurante** y ampliar el horario (por ejemplo de 00:00 a 23:59).
+> La práctica usa la pizzería, que está abierta las 24 horas. La cevichería atiende de 08:00 a 17:00:
+> fuera de ese horario su menú dice **Cerrado** y no deja confirmar pedidos (el horario se cambia en
+> **Administración → Restaurante**).
 
 ---
 
@@ -74,7 +74,8 @@ Seguir con `admin@pizzeria.test`.
    ✅ El pedido queda *Pendiente de pago*, con aviso de que hay 15 minutos para pagar. El total incluye
    el envío ($1.50).
 3. Elegir tarjeta o transferencia y pulsar **Pagar**.
-   ✅ El pedido pasa a *Pagado* y aparece la barra de progreso con el **tiempo estimado**.
+   ✅ El pedido pasa a *Pagado* y aparece la barra de progreso con el **tiempo estimado**. Unos
+   segundos después, **Descargar comprobante (PDF)** baja el comprobante que generó el worker de colas.
    Dejar esta ventana abierta.
 
 **Ventana normal:** cerrar sesión e iniciar como `cocina@pizzeria.test`.
@@ -177,11 +178,16 @@ Todas las rutas de la API están en la sección *API REST* del README.
 
 ## Parte 9. Pruebas automáticas
 
+Las pruebas necesitan las dependencias de desarrollo, que no van en la imagen de producción;
+se ejecutan con el modo desarrollo:
+
 ```bash
-docker compose exec -T app php artisan test
+docker compose -f compose.yaml -f compose.dev.yaml up -d --build
+docker compose -f compose.yaml -f compose.dev.yaml exec app composer install
+docker compose -f compose.yaml -f compose.dev.yaml exec app php artisan test
 ```
 
-✅ Pasan las 284 pruebas. Usan una base SQLite en memoria, así que no modifican los datos de esta
+✅ Pasan las 290 pruebas. Usan una base SQLite en memoria, así que no modifican los datos de esta
 práctica. Entre ellas, `FlujoCompletoTest` repite por HTTP el recorrido de la Parte 3 y
 `TransicionesInvalidasTest` comprueba los 71 cambios de estado que el sistema no debe permitir.
 
@@ -190,5 +196,6 @@ práctica. Entre ellas, `FlujoCompletoTest` repite por HTTP el recorrido de la P
 Para dejar los datos de prueba como al principio:
 
 ```bash
-docker compose exec -T app php artisan migrate:fresh --seed
+docker compose down -v
+docker compose up -d
 ```

@@ -271,8 +271,9 @@ Basado en la estructura del proyecto de ejemplo de la Unidad 3.
 | Interfaz reactiva | Livewire 4 |
 | Estilos | Tailwind CSS v4 (Vite) |
 | Tareas programadas | Laravel Scheduler |
+| Colas y caché | Redis 7 + worker `queue:work` (comprobante PDF con dompdf, correos) |
 | Pruebas | PHPUnit (SQLite en memoria) |
-| Infraestructura | Docker Compose: `app`, `vite`, `db` |
+| Infraestructura | Docker Compose: `web` (Nginx), `app` (PHP-FPM), `worker`, `scheduler`, `db`, `redis` en una red privada; solo `web` publica un puerto |
 
 ### Organización del código
 
@@ -287,6 +288,8 @@ src/app/
 ├── Http/Controllers/ reciben el request y llaman a los servicios (delgados)
 ├── Policies/         quién puede hacer qué sobre un pedido
 ├── Livewire/         paneles en vivo
+├── Jobs/             trabajos en segundo plano (comprobante PDF)
+├── Notifications/    aviso de cambio de estado (campana y correo, en cola)
 └── Console/          comando que expira pedidos
 ```
 
@@ -310,6 +313,7 @@ Cada fase termina con: código funcionando, pruebas pasando, checklist actualiza
 | 6 | Paneles en vivo | RF-35 a RF-39, RN-09 | Paneles de cocina y reparto con Livewire, seguimiento del cliente | ✔ Hecho |
 | 7 | API y reportes | RF-40 a RF-44 | API REST con Sanctum y reportes | ✔ Hecho |
 | 8 | Cierre | RNF-09, RNF-11 | Pruebas del flujo completo, README final, presentación | ✔ Hecho |
+| 9 | Endurecimiento con Docker (Unidad 4) | RNF-08, RNF-12 | Jobs en Redis con worker, Dockerfile multi-etapa sin root, puertos de datos cerrados, healthchecks y reinicio, despliegue limpio con `docker compose up -d --build` | ✔ Hecho |
 
 ### Forma de trabajo
 
