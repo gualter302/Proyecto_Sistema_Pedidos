@@ -23,7 +23,7 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $restaurantes = [
-            ['slug' => 'pizzeria', 'nombre' => 'Pizzería La Esquina', 'hora_apertura' => '11:00', 'hora_cierre' => '23:00', 'costo_envio' => 1.50, 'monto_minimo' => 6.00],
+            ['slug' => 'pizzeria', 'nombre' => 'Pizzería La Esquina', 'hora_apertura' => '00:00', 'hora_cierre' => '23:59', 'costo_envio' => 1.50, 'monto_minimo' => 6.00],
             ['slug' => 'cevicheria', 'nombre' => 'Cevichería El Puerto', 'hora_apertura' => '08:00', 'hora_cierre' => '17:00', 'costo_envio' => 2.00, 'monto_minimo' => 8.00],
         ];
 
