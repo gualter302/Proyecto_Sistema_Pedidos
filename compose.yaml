@@ -16,11 +16,28 @@
 # - Sin bind mounts de código: el código va dentro de la imagen (target runtime).
 #   El modo desarrollo con recarga en vivo está en compose.dev.yaml.
 # - Todos los procesos corren sin root (appuser en app/worker/scheduler, nginx en web,
-#   postgres y redis en sus imágenes).
+#   postgres y redis en sus imágenes), sin capacidades del kernel (cap_drop: ALL),
+#   con límites de CPU y memoria y logs con rotación.
 # =====================================================================
+
+# Bloque común de TODOS los servicios: reinicio automático y endurecimiento.
+x-endurecido: &endurecido
+  networks:
+    - backend
+  restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true               # ningún proceso puede ganar privilegios (setuid, sudo)
+  cap_drop:
+    - ALL                                  # ninguno corre como root: no necesitan capacidades del kernel
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"                      # rotación: como máximo 3 archivos de 10 MB por contenedor
+      max-file: "3"
 
 # Bloque común de app, worker y scheduler: misma imagen, distinto comando.
 x-laravel: &laravel
+  <<: *endurecido
   image: pedidos-saas-app:latest
   build:
     context: .
@@ -30,17 +47,12 @@ x-laravel: &laravel
     - .env
   volumes:
     - storage:/app/storage                 # PDFs, imágenes de productos, APP_KEY generada
-  networks:
-    - backend
-  restart: unless-stopped
-  security_opt:
-    - no-new-privileges:true               # ningún proceso puede ganar privilegios
 
 services:
-  # API REST + web. Único servicio con puerto publicado al host.
   # Nginx sin root: ÚNICO servicio con puerto publicado al host. Sirve los archivos
   # estáticos y pasa las peticiones PHP a la API (app:9000) por la red privada.
   web:
+    <<: *endurecido
     image: pedidos-saas-web:latest
     build:
       context: .
@@ -51,11 +63,11 @@ services:
     depends_on:
       app:
         condition: service_healthy
-    networks:
-      - backend
-    restart: unless-stopped
-    security_opt:
-      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:                            # tope de CPU y memoria (docker stats lo muestra)
+          cpus: "0.50"
+          memory: 128M
     healthcheck:
       # GET /up recorre todo el camino: Nginx -> PHP-FPM -> Laravel -> PostgreSQL y Redis.
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/up || exit 1"]
@@ -76,6 +88,11 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    deploy:
+      resources:
+        limits:                            # tope de CPU y memoria (docker stats lo muestra)
+          cpus: "1.00"
+          memory: 512M
     healthcheck:
       # PHP-FPM aceptando conexiones en el 9000 (la prueba completa de /up la hace "web").
       test: ["CMD-SHELL", "php -r 'exit(@fsockopen(\"127.0.0.1\", 9000) ? 0 : 1);'"]
@@ -97,6 +114,11 @@ services:
         condition: service_healthy
       app:
         condition: service_healthy          # espera a que app termine las migraciones
+    deploy:
+      resources:
+        limits:                            # tope de CPU y memoria (docker stats lo muestra)
+          cpus: "0.50"
+          memory: 384M
     healthcheck:
       # Laravel deja este proceso vivo mientras escucha la cola.
       test: ["CMD-SHELL", "pgrep -f 'queue:work' > /dev/null || exit 1"]
@@ -117,6 +139,11 @@ services:
         condition: service_healthy
       app:
         condition: service_healthy
+    deploy:
+      resources:
+        limits:                            # tope de CPU y memoria (docker stats lo muestra)
+          cpus: "0.25"
+          memory: 256M
     healthcheck:
       test: ["CMD-SHELL", "pgrep -f 'schedule:work' > /dev/null || exit 1"]
       interval: 15s
@@ -124,6 +151,7 @@ services:
       retries: 3
 
   db:
+    <<: *endurecido
     image: postgres:16-alpine
     user: postgres                          # sin root (usuario de la imagen oficial)
     environment:
@@ -135,11 +163,11 @@ services:
       - "5432"                               # solo dentro de la red backend, NO en el host
     volumes:
       - pgdata:/var/lib/postgresql/data
-    networks:
-      - backend
-    restart: unless-stopped
-    security_opt:
-      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:                            # tope de CPU y memoria (docker stats lo muestra)
+          cpus: "1.00"
+          memory: 512M
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 5s
@@ -147,6 +175,7 @@ services:
       retries: 10
 
   redis:
+    <<: *endurecido
     image: redis:7-alpine
     user: redis                             # sin root (usuario de la imagen oficial)
     environment:
@@ -157,11 +186,11 @@ services:
       - "6379"                               # solo dentro de la red backend, NO en el host
     volumes:
       - redisdata:/data
-    networks:
-      - backend
-    restart: unless-stopped
-    security_opt:
-      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:                            # tope de CPU y memoria (docker stats lo muestra)
+          cpus: "0.50"
+          memory: 192M
     healthcheck:
       test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep -q PONG"]
       interval: 5s

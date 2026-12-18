@@ -198,3 +198,11 @@
 - [x] Healthchecks (`pg_isready`, `redis-cli ping`, `/up`), `depends_on: service_healthy`, `restart: unless-stopped`
 - [x] `scripts/e2e.sh`: token, POST pedido, PUT estado, job en Redis, puertos cerrados, reinicio y persistencia
 - [x] README con diagrama de arquitectura, tabla antes/después y despliegue en máquina limpia
+
+### Paso 9.3 — Ajustes de la revisión previa a la auditoría
+
+- [x] `cap_drop: ALL` en los 6 servicios (desarrollo devuelve solo las capacidades que necesita)
+- [x] Límites de CPU y memoria por servicio (`deploy.resources.limits`)
+- [x] Rotación de logs (`json-file`, 3 × 10 MB)
+- [x] Escaneo con `docker scout`: `app` sin vulnerabilidades; `web` pasa de 18 críticas y 69 altas a 0 críticas (Nginx 1.31, `apk upgrade`, sin `curl` ni módulos sin uso)
+- [x] README aclara que `SEED_ON_START=true` carga usuarios de prueba y que en un servidor real va en `false`
