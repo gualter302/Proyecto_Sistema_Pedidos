@@ -8,12 +8,15 @@ use App\Enums\TipoEntrega;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\CrearPedidoRequest;
 use App\Http\Resources\PedidoResource;
+use App\Jobs\GenerarComprobantePedido;
 use App\Models\Pedido;
 use App\Services\PedidoService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\Response;
 use Illuminate\Validation\Rule;
 
 /**
@@ -52,6 +55,22 @@ class PedidoController extends Controller
         Gate::authorize('view', $pedido);
 
         return new PedidoResource($pedido->load(['cliente', 'repartidor', 'detalles', 'historial', 'pagos']));
+    }
+
+    /**
+     * GET /api/pedidos/{id}/comprobante — Fase 9: el PDF que generó el worker.
+     * 404 con mensaje mientras el job todavía no lo genera (o si el pedido no se pagó).
+     */
+    public function comprobante(Pedido $pedido): Response
+    {
+        Gate::authorize('view', $pedido);
+
+        $ruta = GenerarComprobantePedido::ruta($pedido);
+        if (! Storage::disk('local')->exists($ruta)) {
+            return response()->json(['message' => 'El comprobante todavía no está disponible.'], 404);
+        }
+
+        return Storage::disk('local')->download($ruta, "comprobante-{$pedido->numero()}.pdf");
     }
 
     /** POST /api/pedidos — crea el pedido (queda pendiente de pago por 15 minutos). */

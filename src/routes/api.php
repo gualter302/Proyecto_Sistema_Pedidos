@@ -31,6 +31,9 @@ Route::middleware('auth:sanctum')->name('api.')->group(function () {
     Route::post('pedidos/{pedido}/{accion}', FlujoPedidoController::class)
         ->whereIn('accion', array_keys(FlujoPedidoController::ACCIONES))
         ->name('pedidos.accion');
+    // Fase 9: forma REST de la misma transición (acción en el cuerpo) y comprobante PDF del job.
+    Route::put('pedidos/{pedido}/estado', [FlujoPedidoController::class, 'estado'])->name('pedidos.estado');
+    Route::get('pedidos/{pedido}/comprobante', [PedidoController::class, 'comprobante'])->name('pedidos.comprobante');
 
     // Fase 7 (paso 7.2): reportes, solo el administrador.
     Route::get('reportes', ReporteController::class)->middleware('rol:admin')->name('reportes');

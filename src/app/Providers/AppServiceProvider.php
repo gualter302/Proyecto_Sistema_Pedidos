@@ -4,6 +4,10 @@ namespace App\Providers;
 
 use App\Http\Middleware\EnsureRol;
 use App\Tenancy\TenantManager;
+use Illuminate\Foundation\Events\DiagnosingHealth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
 
@@ -28,5 +32,16 @@ class AppServiceProvider extends ServiceProvider
         // llamadas con los mismos parámetros que tenía la ruta original (ej: rol:admin,cocina,repartidor).
         // auth ya es persistente por defecto; agregamos nuestro control de rol.
         Livewire::addPersistentMiddleware([EnsureRol::class]);
+
+        // Fase 9: GET /up (sonda del healthcheck de Docker). Laravel dispara este evento antes
+        // de responder; si la base o Redis no contestan, se lanza una excepción y /up da 500,
+        // así Docker marca el contenedor como "unhealthy".
+        Event::listen(DiagnosingHealth::class, function () {
+            DB::select('select 1');
+
+            if (in_array('redis', [config('queue.default'), config('cache.default')], true)) {
+                Redis::connection()->ping();
+            }
+        });
     }
 }

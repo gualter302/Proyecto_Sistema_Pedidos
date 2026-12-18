@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\EstadoPedido;
+use App\Jobs\GenerarComprobantePedido;
 use App\Enums\MetodoPago;
 use App\Exceptions\PedidoException;
 use App\Exceptions\TransicionInvalidaException;
@@ -36,13 +37,18 @@ class FlujoPedidoService
      */
     public function pagar(Pedido $pedido, User $cliente, MetodoPago $metodo): Pedido
     {
-        return $this->cambiarEstado($pedido, EstadoPedido::Pagado, $cliente, efecto: function (Pedido $p) use ($cliente, $metodo) {
+        $pagado = $this->cambiarEstado($pedido, EstadoPedido::Pagado, $cliente, efecto: function (Pedido $p) use ($cliente, $metodo) {
             if ($p->plazoVencido()) {
                 throw new PedidoException('El plazo para pagar este pedido venció. Haz un pedido nuevo.');
             }
 
             $this->pagos->registrarPago($p, $metodo, $cliente);
         });
+
+        // Fase 9: el comprobante PDF se arma en segundo plano (cola en Redis, contenedor worker).
+        GenerarComprobantePedido::dispatch($pagado)->afterCommit();
+
+        return $pagado;
     }
 
     /**

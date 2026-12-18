@@ -67,4 +67,19 @@ class FlujoPedidoController extends Controller
 
         return (new PedidoResource($pedido->fresh()->load(['historial', 'pagos'])))->response();
     }
+
+    /**
+     * PUT /api/pedidos/{pedido}/estado {"accion": "aceptar", ...} — Fase 9.
+     *
+     * Misma operación que la ruta anterior, pero con la acción en el cuerpo, que es la
+     * forma REST que pide la guía de la Unidad 4. Ambas rutas comparten la lógica.
+     */
+    public function estado(Request $request, Pedido $pedido, FlujoPedidoService $flujo): JsonResponse
+    {
+        $accion = $request->validate([
+            'accion' => ['required', 'string', Rule::in(array_keys(self::ACCIONES))],
+        ])['accion'];
+
+        return $this($request, $pedido, $accion, $flujo);
+    }
 }
