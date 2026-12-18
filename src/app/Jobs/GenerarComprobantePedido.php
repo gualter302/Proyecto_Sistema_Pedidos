@@ -38,7 +38,9 @@ class GenerarComprobantePedido implements ShouldQueue
     {
         $pedido = $this->pedido->load(['tenant', 'cliente', 'detalles', 'pagos']);
 
-        $pdf = Pdf::loadView('pdf.comprobante', ['pedido' => $pedido]);
+        // Solo se incrustan las letras usadas de la fuente: el PDF pasa de ~850 KB a pocos KB.
+        $pdf = Pdf::setOption(['isFontSubsettingEnabled' => true])
+            ->loadView('pdf.comprobante', ['pedido' => $pedido]);
         Storage::disk('local')->put(self::ruta($pedido), $pdf->output());
 
         Log::info("Comprobante PDF generado para el pedido {$pedido->numero()}", [

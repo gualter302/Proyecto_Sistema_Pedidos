@@ -122,7 +122,9 @@ class PedidosDemoSeeder extends Seeder
     private function historial(Tenant $tenant): void
     {
         foreach (range(6, 1) as $diasAtras) {
-            $apertura = $this->hoy->subDays($diasAtras)->setTimeFromTimeString($tenant->hora_apertura);
+            // Los pedidos empiezan a la hora de apertura, pero nunca antes de las 11:00 (la pizzería
+            // atiende las 24 h y no tendría sentido un historial de madrugada).
+            $apertura = $this->hoy->subDays($diasAtras)->setTimeFromTimeString(max($tenant->hora_apertura, '11:00'));
 
             foreach ([60, 150, 300] as $i => $minutosDesdeApertura) {
                 $momento = $apertura->copy()->addMinutes($minutosDesdeApertura);

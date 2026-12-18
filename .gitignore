@@ -16,3 +16,8 @@ src/public/build/
 src/public/hot
 src/storage/logs/*.log
 src/.phpunit.result.cache
+
+# Unidad 4: variables de entorno del despliegue (solo se sube .env.example)
+.env
+.env.*
+!.env.example

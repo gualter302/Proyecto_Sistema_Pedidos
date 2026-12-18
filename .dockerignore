@@ -1,4 +1,51 @@
+# Lo que NO entra al contexto de build de Docker (imagen más chica y sin secretos).
+
+# Secretos y configuración local
+.env
+.env.*
+!.env.example
+src/.env
+src/.env.*
+
+# Control de versiones, editores y herramientas
 .git
+.gitignore
+.gitattributes
+.github
+.claude
+.vscode
+.idea
+.playwright-mcp
+**/.DS_Store
+**/Thumbs.db
+
+# Documentación y orquestación (no se ejecutan dentro de la imagen)
+*.md
+docs
+compose*.yaml
+docker-compose*.yml
+RESUMEN*.txt
+
+# Dependencias: se instalan dentro de la build (etapas vendor y assets)
 src/vendor
 src/node_modules
-src/.env
+
+# Artefactos de compilación y archivos generados
+src/public/build
+src/public/hot
+src/public/storage
+src/bootstrap/cache/*.php
+
+# Datos locales de desarrollo (en producción viven en el volumen storage)
+src/storage/app/*
+src/storage/framework/cache/*
+src/storage/framework/sessions/*
+src/storage/framework/views/*
+src/storage/logs/*
+
+# Pruebas y herramientas de desarrollo: no van a producción
+src/tests
+src/phpunit.xml
+src/.phpunit.result.cache
+src/.phpunit.cache
+src/.editorconfig

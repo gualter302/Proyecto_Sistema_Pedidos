@@ -113,6 +113,19 @@ return [
             'processors' => [PsrLogMessageProcessor::class],
         ],
 
+        // Fase 9: con MAIL_MAILER=log los correos se escriben con nivel "debug". Este canal
+        // los manda a la salida estándar sin importar LOG_LEVEL, así se ven con
+        // "docker compose logs worker" aunque el resto del log esté en "info".
+        'correo' => [
+            'driver' => 'monolog',
+            'level' => 'debug',
+            'handler' => StreamHandler::class,
+            'handler_with' => [
+                'stream' => 'php://stderr',
+            ],
+            'processors' => [PsrLogMessageProcessor::class],
+        ],
+
         'syslog' => [
             'driver' => 'syslog',
             'level' => env('LOG_LEVEL', 'debug'),
