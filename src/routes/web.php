@@ -77,6 +77,8 @@ Route::middleware('auth')->group(function () {
 
     // Detalle de un pedido: el cliente (solo los suyos) y el personal. Lo decide PedidoPolicy::view.
     Route::get('pedidos/{pedido}', [PedidoController::class, 'show'])->name('pedidos.show');
+    // Fase 9: comprobante PDF generado en segundo plano por la cola.
+    Route::get('pedidos/{pedido}/comprobante', [PedidoController::class, 'comprobante'])->name('pedidos.comprobante');
 
     // ===== Personal: gestión de pedidos (Fase 4) =====
     // El middleware deja pasar solo al personal; qué botón puede usar cada uno lo decide PedidoPolicy.

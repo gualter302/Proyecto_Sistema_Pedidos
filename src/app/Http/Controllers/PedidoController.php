@@ -7,6 +7,7 @@ use App\Enums\MetodoPago;
 use App\Enums\TipoEntrega;
 use App\Exceptions\PedidoException;
 use App\Http\Requests\ConfirmarPedidoRequest;
+use App\Jobs\GenerarComprobantePedido;
 use App\Models\Pedido;
 use App\Services\CarritoService;
 use App\Services\FlujoPedidoService;
@@ -15,7 +16,9 @@ use Illuminate\Validation\Rule;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Pedidos del cliente: confirmar el carrito (RF-16, RF-17) y consultar sus pedidos (RF-21).
@@ -40,6 +43,19 @@ class PedidoController extends Controller
             'pedido' => $pedido->load(['detalles', 'historial.usuario', 'pagos']),
             'metodosPago' => MetodoPago::cases(),
         ]);
+    }
+
+    /** Fase 9: descarga el comprobante PDF que generó el worker en segundo plano. */
+    public function comprobante(Pedido $pedido): StreamedResponse|RedirectResponse
+    {
+        Gate::authorize('view', $pedido);
+
+        $ruta = GenerarComprobantePedido::ruta($pedido);
+        if (! Storage::disk('local')->exists($ruta)) {
+            return back()->with('error', 'El comprobante se está generando. Intenta de nuevo en unos segundos.');
+        }
+
+        return Storage::disk('local')->download($ruta, "comprobante-{$pedido->numero()}.pdf");
     }
 
     /** Pago simulado del pedido pendiente (RF-30). */

@@ -97,7 +97,11 @@
             {{-- Pagos y reembolsos (Fase 5). --}}
             @if ($pedido->pagos->isNotEmpty())
                 <div class="bg-white shadow-sm sm:rounded-lg p-6 text-sm">
-                    <h3 class="font-semibold text-gray-800">Pagos</h3>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="font-semibold text-gray-800">Pagos</h3>
+                        {{-- Fase 9: PDF generado por el worker de colas al registrar el pago. --}}
+                        <a href="{{ route('pedidos.comprobante', $pedido) }}" class="text-indigo-600 hover:underline">Descargar comprobante (PDF)</a>
+                    </div>
                     <ul class="mt-3 divide-y divide-gray-100">
                         @foreach ($pedido->pagos as $pago)
                             <li class="flex flex-wrap justify-between gap-2 py-2">
