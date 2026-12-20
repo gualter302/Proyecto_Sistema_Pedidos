@@ -39,10 +39,9 @@ x-endurecido: &endurecido
 x-laravel: &laravel
   <<: *endurecido
   image: pedidos-saas-app:latest
-  build:
-    context: .
-    dockerfile: docker/app/Dockerfile
-    target: runtime
+  # Solo "app" declara build: worker y scheduler reutilizan la imagen que construye
+  # (sin pull_policy: never, Compose la construiría y exportaría tres veces).
+  pull_policy: never
   env_file:
     - .env
   volumes:
@@ -79,6 +78,10 @@ services:
   # API REST + web en PHP-FPM. Sin puertos en el host: solo Nginx le habla.
   app:
     <<: *laravel
+    build:
+      context: .
+      dockerfile: docker/app/Dockerfile
+      target: runtime
     environment:
       CONTAINER_ROLE: app
     expose:
@@ -152,7 +155,8 @@ services:
 
   db:
     <<: *endurecido
-    image: postgres:16-alpine
+    image: pedidos-saas-db:latest
+    build: docker/db                        # postgres:16.16-alpine sin gosu y con parches (docker scout: 0 vulnerabilidades)
     user: postgres                          # sin root (usuario de la imagen oficial)
     environment:
       # Se toman de .env (Compose lo lee para reemplazar ${...}).
@@ -176,7 +180,8 @@ services:
 
   redis:
     <<: *endurecido
-    image: redis:7-alpine
+    image: pedidos-saas-redis:latest
+    build: docker/redis                     # redis:7.4.12-alpine con parches de Alpine (docker scout: 0 vulnerabilidades)
     user: redis                             # sin root (usuario de la imagen oficial)
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD}

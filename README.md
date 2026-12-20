@@ -67,8 +67,8 @@ flowchart LR
 | `app` | `pedidos-saas-app` (PHP-FPM) | — (`expose 9000`) | API REST y web Laravel; corre migraciones al arrancar |
 | `worker` | `pedidos-saas-app` | — | `queue:work redis`: comprobantes PDF y correos en segundo plano |
 | `scheduler` | `pedidos-saas-app` | — | `schedule:work`: expira cada minuto los pedidos sin pagar |
-| `db` | `postgres:16-alpine` | — (`expose 5432`) | Base de datos (volumen `pgdata`) |
-| `redis` | `redis:7-alpine` | — (`expose 6379`) | Cola de trabajos y caché, con contraseña y AOF (volumen `redisdata`) |
+| `db` | `pedidos-saas-db` (PostgreSQL 16.16 sin `gosu`) | — (`expose 5432`) | Base de datos (volumen `pgdata`) |
+| `redis` | `pedidos-saas-redis` (Redis 7.4.12) | — (`expose 6379`) | Cola de trabajos y caché, con contraseña y AOF (volumen `redisdata`) |
 
 Volúmenes nombrados: `pgdata` (PostgreSQL), `redisdata` (Redis) y `storage` (PDF generados, imágenes de
 productos, `APP_KEY` generada). Sobreviven a `docker compose down` y a recrear los contenedores.
@@ -82,7 +82,8 @@ productos, `APP_KEY` generada). Sobreviven a `docker compose down` y a recrear l
 | Capacidades del kernel | Las que Docker da por defecto | `cap_drop: ALL` en los 6 servicios (ninguno corre como root, no necesitan ninguna) |
 | Recursos | Sin límite: un servicio podía acaparar la memoria del equipo | Límites de CPU y memoria por servicio (`deploy.resources.limits`), visibles en `docker compose stats` |
 | Logs | Crecían sin límite | Rotación `json-file`: 3 archivos de 10 MB por contenedor |
-| Vulnerabilidades (docker scout) | Nginx 1.27: 18 críticas y 69 altas | `app`: 0; `web` (Nginx 1.31 actualizado, sin `curl` ni módulos sin uso): 0 críticas y 3 altas de busybox/musl, sin parche publicado |
+| Vulnerabilidades (docker scout) | Nginx 1.27: 18 críticas y 69 altas · `postgres:16-alpine`: 4 críticas y 33 altas · `redis:7-alpine`: 1 crítica y 11 altas | `app`, `db` y `redis`: 0. `web`: 0 críticas y 3 altas de busybox/musl, sin parche publicado. Nginx 1.31 sin `curl` ni módulos sin uso, PostgreSQL sin `gosu` (imagen aplanada) y `apk upgrade` en todas |
+| Construcción | La imagen de la app se construía y exportaba tres veces (app, worker, scheduler) | `build:` solo en `app`; `worker` y `scheduler` reutilizan la imagen (`pull_policy: never`) |
 | Imagen | Una etapa con Node, git y Composer; código, `vendor` y `node_modules` montados desde el host | Multi-etapa: Composer `--no-dev --optimize` y Vite en etapas de compilación; la imagen final solo lleva código, `vendor/` y `public/build` |
 | Tamaño | 318 MB + 257 MB de volúmenes de dependencias (no funcionaba sin montar el código) | `app` 282 MB y `web` 106 MB, autónomas (67 MB y 30 MB comprimidas) |
 | Permisos | Todo escribible | Código de solo lectura; escritura solo en `storage/` y `bootstrap/cache/` |
@@ -95,6 +96,7 @@ productos, `APP_KEY` generada). Sobreviven a `docker compose down` y a recrear l
 
 Archivos: [`compose.yaml`](compose.yaml), [`docker/app/Dockerfile`](docker/app/Dockerfile),
 [`docker/app/entrypoint.sh`](docker/app/entrypoint.sh), [`docker/nginx/default.conf`](docker/nginx/default.conf),
+[`docker/db/Dockerfile`](docker/db/Dockerfile), [`docker/redis/Dockerfile`](docker/redis/Dockerfile),
 [`.dockerignore`](.dockerignore) y [`.env.example`](.env.example).
 
 ### Comandos de verificación
@@ -106,7 +108,7 @@ docker compose stats --no-stream                    # consumo de CPU y memoria f
 docker compose exec app sh -c "whoami; id"          # appuser, no root (igual en worker, scheduler, web, db, redis)
 docker compose exec app php artisan migrate:status  # migraciones ejecutadas
 docker compose exec app php -r "echo gethostbyname('db');"   # DNS interno de la red privada
-docker scout quickview pedidos-saas-app:latest      # escaneo de vulnerabilidades (también pedidos-saas-web)
+docker scout quickview pedidos-saas-app:latest      # escaneo de vulnerabilidades (también -web, -db y -redis)
 ```
 
 Desde el host, PostgreSQL y Redis no aceptan conexiones:
@@ -229,6 +231,7 @@ expiración, Livewire, API, reportes, colas y un recorrido completo por HTTP (`F
 | `compose.yaml`, `compose.dev.yaml` | Orquestación de producción y override de desarrollo |
 | `docker/app/Dockerfile` | Imagen multi-etapa (base, vendor, assets, dev, runtime, web) |
 | `docker/app/entrypoint.sh`, `docker/nginx/default.conf` | Arranque de los contenedores PHP y configuración de Nginx |
+| `docker/db/Dockerfile`, `docker/redis/Dockerfile` | PostgreSQL y Redis con parches y sin `gosu` |
 | `scripts/e2e.sh` | Prueba End-to-End del despliegue |
 | `src/app/Services/` | Lógica de negocio: `PedidoService`, `FlujoPedidoService`, `InventarioService`, `PagoService`, `ReporteService`... |
 | `src/app/Jobs/`, `src/app/Notifications/` | Trabajos en cola: comprobante PDF y notificación de cambio de estado |

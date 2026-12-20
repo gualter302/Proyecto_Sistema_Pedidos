@@ -206,3 +206,5 @@
 - [x] Rotación de logs (`json-file`, 3 × 10 MB)
 - [x] Escaneo con `docker scout`: `app` sin vulnerabilidades; `web` pasa de 18 críticas y 69 altas a 0 críticas (Nginx 1.31, `apk upgrade`, sin `curl` ni módulos sin uso)
 - [x] README aclara que `SEED_ON_START=true` carga usuarios de prueba y que en un servidor real va en `false`
+- [x] Imágenes propias de PostgreSQL (16.16, sin `gosu`, aplanada) y Redis (7.4.12) con `apk upgrade`: `docker scout` da 0 vulnerabilidades en `app`, `db` y `redis`
+- [x] `build:` solo en `app`; `worker` y `scheduler` reutilizan la imagen (`pull_policy: never`), que se construye una sola vez (observación del auditor)
