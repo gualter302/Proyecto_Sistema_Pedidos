@@ -11,10 +11,6 @@
 
 x-dev: &dev
   image: pedidos-saas-app:dev
-  build:
-    context: .
-    dockerfile: docker/app/Dockerfile
-    target: dev
   environment:
     APP_ENV: local
     APP_DEBUG: "true"
@@ -37,6 +33,10 @@ x-dev: &dev
 services:
   app:
     <<: *dev
+    build:                                 # worker y scheduler reutilizan esta imagen
+      context: .
+      dockerfile: docker/app/Dockerfile
+      target: dev
     environment:
       CONTAINER_ROLE: app
       APP_ENV: local
